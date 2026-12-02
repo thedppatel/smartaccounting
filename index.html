@@ -1024,9 +1024,9 @@
           </div>
 
           <div class="control-buttons-grid">
-            <button type="button" id="btn-admin-sync" class="btn-ctrl" style="background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);" onclick="runAdminMasterSync()">
-              <i class="fa-solid fa-arrows-rotate"></i>
-              <span>🔄 માસ્ટર શીટ અપડેટ અને ફોર્મેટ (૧૨ કૉલમ)</span>
+            <button type="button" id="btn-admin-export-schools" class="btn-ctrl" style="background: linear-gradient(135deg, #0f766e 0%, #115e59 100%);" onclick="exportMasterSchoolsExcel()">
+              <i class="fa-solid fa-file-excel"></i>
+              <span>📊 શાળાઓ યાદી એક્સેલ ડાઉનલોડ</span>
             </button>
             <button type="button" class="btn-ctrl" style="background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);" onclick="openNewSchoolModal()">
               <i class="fa-solid fa-school-flag"></i>
@@ -1035,10 +1035,6 @@
             <button type="button" id="btn-admin-expiry" class="btn-ctrl" style="background: linear-gradient(135deg, #d97706 0%, #b45309 100%);" onclick="openSchoolExpiryModal()">
               <i class="fa-solid fa-calendar-check"></i>
               <span>📅 એક્સપાયરી તારીખ મેનેજર</span>
-            </button>
-            <button type="button" id="btn-admin-fb-bulk" class="btn-ctrl" style="background: linear-gradient(135deg, #059669 0%, #047857 100%);" onclick="openMasterSheetCsvImportModal()">
-              <i class="fa-solid fa-file-import"></i>
-              <span>☁️ જૂની માસ્ટર શીટ (Excel/CSV) માંથી બધી શાળા Firebase માં લાવો</span>
             </button>
           </div>
 
@@ -2091,44 +2087,6 @@
     </div>
   </div>
 
-  <!-- ☁️ ૭. જૂની માસ્ટર શીટ (Excel / CSV / Copy-Paste) માંથી બધી શાળાઓ એકસાથે Firebase માં લાવવાનું મોડલ -->
-  <div id="master-import-modal" class="no-print" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(15,23,42,0.85); backdrop-filter:blur(8px); z-index:99999; align-items:center; justify-content:center; padding:16px;">
-    <div style="background:#ffffff; border-radius:20px; padding:24px 20px; max-width:540px; width:100%; box-shadow:0 25px 50px -12px rgba(0,0,0,0.5); border-top:6px solid #059669; max-height:92vh; overflow-y:auto;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; border-bottom:1.5px solid #e2e8f0; padding-bottom:10px;">
-        <h3 style="font-size:17px; font-weight:800; color:#1e1b4b; display:flex; align-items:center; gap:8px;">
-          <i class="fa-solid fa-file-import" style="color:#059669;"></i> જૂની માસ્ટર શીટ માંથી બધી શાળા Firebase માં લાવો
-        </h3>
-        <button type="button" onclick="closeMasterSheetCsvImportModal()" style="background:#f1f5f9; border:none; width:30px; height:30px; border-radius:8px; cursor:pointer; font-weight:bold; font-size:15px;">✕</button>
-      </div>
-
-      <div style="background:#f0fdf4; border:1.5px solid #86efac; border-radius:12px; padding:12px; margin-bottom:14px; font-size:12.5px; color:#14532d; line-height:1.55;">
-        <strong>૧. રીત A (સીધી માસ્ટર શીટ લિંક / ID થી ઓટો સિંક):</strong><br>
-        તમારી જૂની Google Master Sheet ("Anyone with the link can view" હોય તો) નો ID નીચે નાખી બટન દબાવો, એટલે બધી શાળાઓનું લિસ્ટ, Gmail અને PIN આપોઆપ Firebase ના <code>masterSchools</code> અને <code>authLookup</code> માં આવી જશે!
-      </div>
-
-      <div class="form-group" style="margin-bottom:12px;">
-        <label>જૂની Google Master Sheet ID અથવા URL:</label>
-        <input type="text" id="mi-sheet-id" value="18yEzj9S_i1FPnp_ENgWE1r4Thw0gr7hA_wgQzkAEYu8" placeholder="Master Sheet ID અથવા URL" class="num" style="min-height:40px; font-size:12.5px;">
-      </div>
-
-      <button type="button" id="btn-mi-fetch-sheet" onclick="importMasterSchoolsFromGoogleSheetUrl()" class="btn-submit" style="width:100%; justify-content:center; background:linear-gradient(135deg, #059669 0%, #047857 100%); margin-bottom:16px;">
-        <i class="fa-solid fa-cloud-arrow-down"></i> Google Sheet માંથી બધી શાળા સીધી Firebase માં લાવો
-      </button>
-
-      <div style="border-top:1.5px dashed #cbd5e1; padding-top:14px;">
-        <div style="font-size:13px; font-weight:800; color:#1e1b4b; margin-bottom:6px;">
-          <i class="fa-solid fa-file-excel" style="color:#0f766e;"></i> ૨. રીત B (Excel / CSV ફાઇલ અપલોડ દ્વારા):
-        </div>
-        <p style="font-size:11.5px; color:#64748b; margin-bottom:10px; line-height:1.45;">
-          જો માસ્ટર શીટ પ્રાઇવેટ (Restricted) હોય, તો Google Sheet માં <strong>File &gt; Download &gt; Microsoft Excel (.xlsx)</strong> કરી તે ફાઇલ અહીં પસંદ કરો:
-        </p>
-        <input type="file" id="mi-excel-file" accept=".xlsx, .xls, .csv" style="display:none;" onchange="handleMasterSheetExcelUpload(event)">
-        <button type="button" onclick="document.getElementById('mi-excel-file').click()" style="width:100%; background:#ecfdf5; color:#065f46; border:1.5px solid #10b981; padding:10px; border-radius:10px; font-size:13.5px; font-weight:800; cursor:pointer;">
-          <i class="fa-solid fa-folder-open"></i> માસ્ટર શીટ Excel / CSV ફાઇલ પસંદ કરો
-        </button>
-      </div>
-    </div>
-  </div>
   <script>
     var _urlParams = new URLSearchParams(window.location.search);
     var schoolCode = (_urlParams.get('school') || localStorage.getItem('LAST_VERIFIED_SCHOOL_CODE') || '24070607601').trim();
@@ -2733,207 +2691,174 @@
     // ====================================================================
     // ૪. માસ્ટર સિંક, એક્સપાયરી તારીખ અને નવી શાળા મોડલ (PIN સહિત)
     // ====================================================================
-    function openMasterSheetCsvImportModal() {
-      if (!isAdmin) {
-        showToast('માત્ર સુપર એડમિન જ માસ્ટર શીટ ઈમ્પોર્ટ કરી શકે છે.', 'warning');
-        return;
-      }
-      var m = document.getElementById('master-import-modal');
-      if (m) m.style.display = 'flex';
-    }
-
-    function closeMasterSheetCsvImportModal() {
-      var m = document.getElementById('master-import-modal');
-      if (m) m.style.display = 'none';
-    }
-
-    async function processAndSaveMasterRowsToFirebase(rows2D) {
-      if (!Array.isArray(rows2D) || rows2D.length < 2) {
-        throw new Error('શીટમાં શાળાઓનો ડેટા મળ્યો નથી.');
-      }
-      var count = 0;
-      for (var i = 1; i < rows2D.length; i++) {
-        var r = rows2D[i];
-        if (!r || r.length < 2) continue;
-        var code = String(r[0] || '').trim();
-        var name = String(r[1] || '').trim();
-        if (!code || !name || code === 'DISE કોડ') continue;
-
-        var rawAcc = String(r[2] || 'SMC').trim();
-        var accStr = (/^[-\w]{25,}$/.test(rawAcc) && !rawAcc.includes(',')) ? 'SMC' : rawAcc;
-
-        var rawExp = r[3];
-        var expStr = '31/03/2027';
-        if (rawExp instanceof Date && !isNaN(rawExp.getTime())) {
-          expStr = String(rawExp.getDate()).padStart(2, '0') + '/' + String(rawExp.getMonth() + 1).padStart(2, '0') + '/' + rawExp.getFullYear();
-        } else if (String(rawExp || '').trim()) {
-          expStr = String(rawExp).trim();
-        }
-
-        var statusStr = String(r[4] || 'Active').trim() || 'Active';
-        var mobileStr = String(r[6] || '').trim();
-        var emailStr = String(r[7] || '').trim().toLowerCase();
-        var crcStr = String(r[8] || '').trim();
-        var talukaStr = String(r[9] || '').trim();
-        var districtStr = String(r[10] || '').trim();
-        var pinStr = String(r[11] || '').trim() || String(Math.floor(1000 + Math.random() * 9000));
-
-        await syncSchoolRecordToFirebaseMaster({
-          code: code,
-          name: name,
-          accounts: accStr,
-          expiry: expStr,
-          status: statusStr,
-          mobile: mobileStr,
-          email: emailStr,
-          crc: crcStr,
-          taluka: talukaStr,
-          district: districtStr,
-          pin: pinStr
-        });
-        count++;
-      }
-      return count;
-    }
-
-    async function importMasterSchoolsFromGoogleSheetUrl() {
-      var rawInput = (document.getElementById('mi-sheet-id').value || '').trim();
-      var match = rawInput.match(/[-\w]{25,}/);
-      var sheetId = match ? match[0] : rawInput;
-      if (!sheetId) {
-        showToast('માન્ય Google Sheet ID અથવા URL દાખલ કરો.', 'warning');
-        return;
-      }
-
-      var btn = document.getElementById('btn-mi-fetch-sheet');
-      var origHtml = btn.innerHTML;
-      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Google Sheet માંથી સિંક થાય છે...';
-      btn.disabled = true;
-
-      try {
-        var csvUrl = 'https://docs.google.com/spreadsheets/d/' + sheetId + '/gviz/tq?tqx=out:csv&sheet=Schools';
-        var resp = await fetch(csvUrl);
-        if (!resp.ok) throw new Error('શીટ પ્રાઇવેટ છે અથવા મળી નથી. નીચે રીત B (Excel અપલોડ) વાપરો.');
-        var csvText = await resp.text();
-        if (csvText.trim().startsWith('<!DOCTYPE') || csvText.trim().startsWith('<html')) {
-          throw new Error('શીટ Restricted છે. કૃપા કરીને નીચે રીત B માં Excel ફાઇલ અપલોડ કરો.');
-        }
-        var wb = XLSX.read(csvText, { type: 'string' });
-        var ws = wb.Sheets[wb.SheetNames[0]];
-        var rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
-
-        var importedCount = await processAndSaveMasterRowsToFirebase(rows);
-        btn.innerHTML = origHtml; btn.disabled = false;
-        closeMasterSheetCsvImportModal();
-        showToast('✅ કુલ ' + importedCount + ' શાળાઓ Firebase (masterSchools & authLookup) માં સિંક થઈ ગઈ!', 'success');
-        loadAdminSchoolsTable();
-      } catch (err) {
-        btn.innerHTML = origHtml; btn.disabled = false;
-        showToast('⚠️ ' + err.message, 'warning');
-      }
-    }
-
-    function handleMasterSheetExcelUpload(event) {
-      var file = event.target.files[0];
-      if (!file) return;
-      var reader = new FileReader();
-      reader.onload = async function(e) {
+    async function exportMasterSchoolsExcel() {
+      var listToExport = (cachedMasterSchools && cachedMasterSchools.length > 0) ? cachedMasterSchools : [];
+      if (listToExport.length === 0 && typeof google !== 'undefined' && google.script && google.script.run && isAdmin) {
         try {
-          var data = new Uint8Array(e.target.result);
-          var wb = XLSX.read(data, { type: 'array', cellDates: true });
-          var ws = wb.Sheets['Schools'] || wb.Sheets[wb.SheetNames[0]];
-          var rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
-
-          var importedCount = await processAndSaveMasterRowsToFirebase(rows);
-          closeMasterSheetCsvImportModal();
-          showToast('✅ કુલ ' + importedCount + ' શાળાઓ Excel માંથી Firebase માં સિંક થઈ ગઈ!', 'success');
-          loadAdminSchoolsTable();
-        } catch (err) {
-          showToast('ઈમ્પોર્ટ ક્ષતિ: ' + err.message, 'error');
-        }
-      };
-      reader.readAsArrayBuffer(file);
-      event.target.value = '';
-    }
-
-    function syncAllSchoolsToFirebaseAdmin() {
-      if (!isAdmin) {
-        showToast('માત્ર સુપર એડમિન જ બધી શાળાનો ડેટા Firebase માં અપલોડ કરી શકે છે.', 'warning');
-        return;
+          listToExport = await new Promise(function(resolve, reject) {
+            google.script.run
+              .withSuccessHandler(function(res) { resolve((res && res.schools) ? res.schools : []); })
+              .withFailureHandler(function() { resolve([]); })
+              .getMasterSchoolsList(verifiedEmail, adminPin);
+          });
+          cachedMasterSchools = listToExport;
+        } catch (e) {}
       }
-      if (!fbDb) {
-        showToast('Firebase Realtime Database કનેક્ટ થયેલ નથી.', 'error');
-        return;
-      }
-      if (!confirm('શું તમે માસ્ટર શીટની તમામ શાળાઓનો Google Drive JSON ડેટા Firebase Realtime Database માં અપલોડ કરવા માંગો છો?')) {
+
+      if (!listToExport || listToExport.length === 0) {
+        showToast('ડાઉનલોડ કરવા માટે શાળાઓની યાદી ઉપલબ્ધ નથી.', 'warning');
         return;
       }
 
-      var btn = document.getElementById('btn-admin-fb-bulk');
+      if (typeof ExcelJS === 'undefined') {
+        showToast('ExcelJS લાઇબ્રેરી ઉપલબ્ધ નથી.', 'error');
+        return;
+      }
+
+      var btn = document.getElementById('btn-admin-export-schools');
       var origHtml = btn ? btn.innerHTML : '';
       if (btn) {
-        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> બધી શાળાનો ડેટા અપલોડ થાય છે...';
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> એક્સેલ તૈયાર થાય છે...';
         btn.disabled = true;
       }
 
-      google.script.run
-        .withSuccessHandler(function(res) {
-          if (btn) { btn.innerHTML = origHtml; btn.disabled = false; }
-          if (res && res.success && Array.isArray(res.schools)) {
-            var uploadedSchools = 0;
-            var uploadedEntries = 0;
-
-            res.schools.forEach(function(sc) {
-              if (!sc || !sc.schoolCode) return;
-              pushBankConfigToFirebase(sc.schoolCode, sc.bankConfig || {});
-              var accData = sc.accountsData || {};
-              var accKeys = Object.keys(accData);
-              if (accKeys.length === 0) {
-                pushEntriesToFirebase(sc.schoolCode, 'SMC', []);
-              } else {
-                accKeys.forEach(function(accName) {
-                  var list = Array.isArray(accData[accName]) ? accData[accName] : [];
-                  pushEntriesToFirebase(sc.schoolCode, accName, list);
-                  uploadedEntries += list.length;
-                });
-              }
-              uploadedSchools++;
-            });
-
-            showToast('✅ કુલ ' + uploadedSchools + ' શાળાઓની ' + uploadedEntries + ' એન્ટ્રીઓ Firebase માં અપલોડ થઈ ગઈ છે!', 'success');
-          } else {
-            showToast('ડેટા મળ્યો નથી.', 'warning');
+      try {
+        var wb = new ExcelJS.Workbook();
+        wb.creator = 'Smart Grant Accounting System';
+        var ws = wb.addWorksheet('Schools_List', {
+          views: [{ showGridLines: true }],
+          pageSetup: {
+            paperSize: 9,
+            orientation: 'landscape',
+            fitToPage: true,
+            fitToWidth: 1,
+            fitToHeight: 0,
+            horizontalCentered: true,
+            margins: { left: 0.25, right: 0.25, top: 0.3, bottom: 0.3, header: 0.15, footer: 0.15 }
           }
-        })
-        .withFailureHandler(function(err) {
-          if (btn) { btn.innerHTML = origHtml; btn.disabled = false; }
-          showToast('Firebase અપલોડ ક્ષતિ: ' + err.message, 'error');
-        })
-        .getAllSchoolsFullDbForAdmin(verifiedEmail, adminPin);
-    }
+        });
 
-    function runAdminMasterSync() {
-      if (!isAdmin) {
-        showToast('માત્ર thedppatel@gmail.com જ માસ્ટર શીટ અપડેટ કરી શકે છે.', 'warning');
-        return;
+        var totalCols = 12;
+        var r1 = ws.addRow(['સ્માર્ટ ગ્રાન્ટ એકાઉન્ટિંગ — માસ્ટર શાળાઓ યાદી']);
+        ws.mergeCells(1, 1, 1, totalCols);
+        r1.height = 28;
+        for (var c = 1; c <= totalCols; c++) {
+          var c1 = r1.getCell(c);
+          c1.font = { name: 'Hind Vadodara', size: 13.5, bold: true, color: { argb: 'FFFFFFFF' } };
+          c1.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F5C5C' } };
+          c1.alignment = { vertical: 'middle', horizontal: 'center' };
+        }
+
+        var nowStr = new Date().toLocaleDateString('en-GB');
+        var r2 = ws.addRow(['કુલ શાળાઓ: ' + listToExport.length + '  |  તૈયાર કર્યાની તારીખ: ' + nowStr]);
+        ws.mergeCells(2, 1, 2, totalCols);
+        r2.height = 20;
+        for (var c2 = 1; c2 <= totalCols; c2++) {
+          var cell2 = r2.getCell(c2);
+          cell2.font = { name: 'Hind Vadodara', size: 10, bold: true, color: { argb: 'FF0F5C5C' } };
+          cell2.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE6F4F1' } };
+          cell2.alignment = { vertical: 'middle', horizontal: 'center' };
+        }
+
+        var sp = ws.addRow([]);
+        sp.height = 6;
+
+        var headers = [
+          'ક્રમ',
+          'DISE કોડ',
+          'શાળાનું નામ',
+          'મંજૂર ખાતાઓ',
+          'સિક્રેટ PIN',
+          'અધિકૃત ઈમેઈલ',
+          'સી.આર.સી.',
+          'તાલુકો',
+          'જિલ્લો',
+          'મોબાઈલ',
+          'સ્થિતિ',
+          'એક્સપાયરી'
+        ];
+        var hdrRow = ws.addRow(headers);
+        hdrRow.height = 28;
+        for (var h = 1; h <= totalCols; h++) {
+          var hCell = hdrRow.getCell(h);
+          hCell.font = { name: 'Hind Vadodara', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+          hCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E1B4B' } };
+          hCell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+          hCell.border = {
+            top: { style: 'medium', color: { argb: 'FF000000' } },
+            bottom: { style: 'medium', color: { argb: 'FF000000' } },
+            left: { style: h === 1 ? 'medium' : 'thin', color: { argb: 'FF000000' } },
+            right: { style: h === totalCols ? 'medium' : 'thin', color: { argb: 'FF000000' } }
+          };
+        }
+
+        listToExport.forEach(function(s, idx) {
+          var isZebra = (idx % 2 === 1);
+          var isLast = (idx === listToExport.length - 1);
+          var rowVals = [
+            idx + 1,
+            String(s.code || ''),
+            String(s.name || ''),
+            String(s.accounts || 'SMC'),
+            String(s.pin || '-'),
+            String(s.email || '-'),
+            String(s.crc || '-'),
+            String(s.taluka || '-'),
+            String(s.district || '-'),
+            String(s.mobile || '-'),
+            String(s.status || 'Active'),
+            String(s.expiry || '-')
+          ];
+          var row = ws.addRow(rowVals);
+          row.height = 23;
+
+          for (var cn = 1; cn <= totalCols; cn++) {
+            var cell = row.getCell(cn);
+            var isNumCol = (cn === 1 || cn === 2 || cn === 5 || cn === 10 || cn === 12);
+            cell.font = {
+              name: isNumCol ? 'Roboto' : 'Hind Vadodara',
+              size: 10,
+              bold: (cn === 1 || cn === 3 || cn === 5),
+              color: { argb: cn === 5 ? 'FF166534' : 'FF0F172A' }
+            };
+            cell.alignment = {
+              vertical: 'middle',
+              horizontal: (cn === 3 || cn === 4 || cn === 6) ? 'left' : 'center',
+              wrapText: true
+            };
+            cell.fill = {
+              type: 'pattern',
+              pattern: 'solid',
+              fgColor: { argb: isZebra ? 'FFF1F5F9' : 'FFFFFFFF' }
+            };
+            cell.border = {
+              top: { style: 'thin', color: { argb: 'FF000000' } },
+              bottom: { style: isLast ? 'medium' : 'thin', color: { argb: 'FF000000' } },
+              left: { style: cn === 1 ? 'medium' : 'thin', color: { argb: 'FF000000' } },
+              right: { style: cn === totalCols ? 'medium' : 'thin', color: { argb: 'FF000000' } }
+            };
+          }
+        });
+
+        var colWidths = [7, 15, 28, 24, 12, 26, 15, 14, 14, 14, 12, 14];
+        colWidths.forEach(function(w, i) {
+          ws.getColumn(i + 1).width = w;
+        });
+
+        ws.pageSetup.printTitlesRow = '1:4';
+
+        var buffer = await wb.xlsx.writeBuffer();
+        var blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        saveBlob(blob, 'Master_Schools_List_' + nowStr.replace(/\//g, '-') + '.xlsx');
+        showToast('✅ શાળાઓની યાદી એક્સેલ (.xlsx) ડાઉનલોડ થઈ ગઈ!', 'success');
+      } catch (err) {
+        showToast('એક્સેલ ડાઉનલોડ ક્ષતિ: ' + err.message, 'error');
+      } finally {
+        if (btn) {
+          btn.innerHTML = origHtml;
+          btn.disabled = false;
+        }
       }
-      var btn = document.getElementById('btn-admin-sync');
-      var origHtml = btn.innerHTML;
-      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> સિંક થાય છે...';
-      btn.disabled = true;
-
-      google.script.run
-        .withSuccessHandler(function(msg) {
-          btn.innerHTML = origHtml; btn.disabled = false;
-          showToast(msg, 'success');
-          loadAdminSchoolsTable();
-          refreshActiveAccount(true);
-        })
-        .withFailureHandler(function(err) {
-          btn.innerHTML = origHtml; btn.disabled = false;
-          showToast('ક્ષતિ: ' + err.message, 'error');
-        })
-        .adminRefreshMasterSheet(verifiedEmail, adminPin);
     }
 
     function openSchoolExpiryModal() {
