@@ -2061,10 +2061,10 @@
         <button type="button" onclick="closeBackupRestoreModal()" style="background:#f1f5f9; border:none; width:30px; height:30px; border-radius:8px; cursor:pointer; font-weight:bold; font-size:15px;">✕</button>
       </div>
 
-      <div style="background:#f0f9ff; border:1.5px solid #bae6fd; border-radius:12px; padding:12px; margin-bottom:14px; font-size:12.5px; color:#0c4a6e; line-height:1.5;">
+      <div style="background:#f0f9ff; border:1.5px solid #bae6fd; border-radius:12px; padding:12px; margin-bottom:14px; font-size:12.5px; color:#0c4a6e; line-height:1.55;">
         <div><strong>શાળા:</strong> <span id="brm-school-name"></span></div>
-        <div><strong>બેકઅપ Gmail:</strong> <span id="brm-email" class="num"></span></div>
-        <div><strong>છેલ્લો બેકઅપ:</strong> <span id="brm-last-time" class="num" style="color:#15803d; font-weight:700;">લોકલ કેશ + Google Drive DB સક્રિય</span></div>
+        <div><strong>મુખ્ય ડેટાબેઝ:</strong> <span style="color:#15803d; font-weight:800;">⚡ Firebase Realtime Cloud (સક્રિય)</span></div>
+        <div><strong>છેલ્લો બેકઅપ/સિંક:</strong> <span id="brm-last-time" class="num" style="color:#15803d; font-weight:700;">Firebase Cloud + લોકલ કેશ સક્રિય</span></div>
       </div>
 
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px;">
@@ -6613,6 +6613,7 @@
     var activeFbListenerRef = null;
     var activeFbListenerFn = null;
 
+
     try {
       if (typeof firebase !== 'undefined') {
         if (!firebase.apps || firebase.apps.length === 0) {
@@ -7222,7 +7223,6 @@
     // બેકઅપ અને રિસ્ટોર મોડલ ફંક્શન્સ (Pure Firebase)
     function openBackupRestoreModal() {
       document.getElementById('brm-school-name').innerText = schoolName + ' (' + schoolCode + ')';
-      document.getElementById('brm-email').innerText = verifiedEmail || 'વેરિફાઈડ નથી';
       var lastSent = localStorage.getItem('LAST_FIREBASE_BACKUP_TIME_' + schoolCode) || 'Firebase Cloud + લોકલ કેશ પર રીઅલ-ટાઇમ સુરક્ષિત';
       document.getElementById('brm-last-time').innerText = lastSent;
       document.getElementById('backup-restore-modal').style.display = 'flex';
@@ -7258,10 +7258,6 @@
           var fileName = 'Grant_Backup_' + schoolCode + '_' + dStr + '.json';
           var blob = new Blob([jsonStr], { type: 'application/json' });
 
-          // ૧. બેકઅપ .json ફાઇલ ડાઉનલોડ કરવી (કોઈ Web Share API permission denied એરર વગર)
-          saveBlob(blob, fileName);
-
-          // ૨. સુંદર ટેક્સ્ટ મેસેજ સાથે WhatsApp ખોલવું
           var msg = '☁️ *સ્માર્ટ ગ્રાન્ટ એકાઉન્ટિંગ બેકઅપ*\n\n' +
                     '• *શાળા:* ' + (backupObj.schoolName || schoolName) + '\n' +
                     '• *DISE કોડ:* ' + schoolCode + '\n' +
@@ -7270,8 +7266,43 @@
                     '• *ફાઇલ:* `' + fileName + '`\n\n' +
                     '📎 ડાઉનલોડ થયેલી બેકઅપ ફાઇલ (`.json`) અહીં જોડીને મોકલી શકો છો.';
           var waUrl = 'https://api.whatsapp.com/send?text=' + encodeURIComponent(msg);
-          window.open(waUrl, '_blank');
-          showToast('✅ બેકઅપ ફાઇલ ડાઉનલોડ થઈ ગઈ અને WhatsApp ખૂલી ગયું છે!', 'success');
+
+          function openWaAfterDownload() {
+            window.open(waUrl, '_blank');
+            showToast('✅ બેકઅપ ફાઇલ ડાઉનલોડ થઈ ગઈ અને WhatsApp ખૂલી ગયું છે!', 'success');
+          }
+
+          // ૧. જો File System Access API (showSaveFilePicker) ઉપલબ્ધ હોય તો ફોલ્ડર/સ્થળ પસંદ કરી 'OK' દબાવતા જ ડાઉનલોડ પૂર્ણ થયા પછી WhatsApp ખોલે
+          if (window.showSaveFilePicker) {
+            window.showSaveFilePicker({
+              suggestedName: fileName,
+              types: [{
+                description: 'JSON Backup File',
+                accept: { 'application/json': ['.json'] }
+              }]
+            }).then(function(handle) {
+              return handle.createWritable().then(function(writable) {
+                return writable.write(blob).then(function() {
+                  return writable.close();
+                });
+              });
+            }).then(function() {
+              openWaAfterDownload();
+            }).catch(function(pickerErr) {
+              if (pickerErr && pickerErr.name === 'AbortError') {
+                showToast('ડાઉનલોડ રદ કરવામાં આવ્યું.', 'info');
+                return;
+              }
+              // Fallback if picker is blocked/unsupported in embedded view
+              saveBlob(blob, fileName);
+              setTimeout(openWaAfterDownload, 1500);
+            });
+            return;
+          }
+
+          // ૨. સામાન્ય બ્રાઉઝર / મોબાઇલ માટે: પહેલા ડાઉનલોડ શરૂ કરવું અને પૂરતો સમય (1500ms) આપીને WhatsApp ખોલવું
+          saveBlob(blob, fileName);
+          setTimeout(openWaAfterDownload, 1500);
         })
         .catch(function(err) {
           showToast('ક્ષતિ: ' + (err && err.message ? err.message : 'બેકઅપ તૈયાર કરવામાં ભૂલ'), 'error');
