@@ -7252,26 +7252,29 @@
 
     function shareBackupFileWhatsApp() {
       FirebaseBackend.getFullSchoolBackupFromDrive(schoolCode)
-        .then(async function(backupObj) {
+        .then(function(backupObj) {
           var jsonStr = JSON.stringify(backupObj, null, 2);
           var dStr = new Date().toISOString().split('T')[0];
           var fileName = 'Grant_Backup_' + schoolCode + '_' + dStr + '.json';
           var blob = new Blob([jsonStr], { type: 'application/json' });
-          var file = new File([blob], fileName, { type: 'application/json' });
 
-          if (navigator.canShare && navigator.canShare({ files: [file] })) {
-            await navigator.share({
-              files: [file],
-              title: 'ગ્રાન્ટ બેકઅપ - ' + schoolName,
-              text: '☁️ સ્માર્ટ ગ્રાન્ટ એકાઉન્ટિંગ બેકઅપ ફાઇલ (' + schoolName + ')'
-            });
-          } else {
-            saveBlob(blob, fileName);
-            showToast('📥 બેકઅપ ફાઇલ ડાઉનલોડ થઈ ગઈ છે, હવે WhatsApp પર મોકલી શકો છો.', 'info');
-          }
+          // ૧. બેકઅપ .json ફાઇલ ડાઉનલોડ કરવી (કોઈ Web Share API permission denied એરર વગર)
+          saveBlob(blob, fileName);
+
+          // ૨. સુંદર ટેક્સ્ટ મેસેજ સાથે WhatsApp ખોલવું
+          var msg = '☁️ *સ્માર્ટ ગ્રાન્ટ એકાઉન્ટિંગ બેકઅપ*\n\n' +
+                    '• *શાળા:* ' + (backupObj.schoolName || schoolName) + '\n' +
+                    '• *DISE કોડ:* ' + schoolCode + '\n' +
+                    '• *કુલ એન્ટ્રીઓ:* ' + (backupObj.totalRecords || 0) + '\n' +
+                    '• *તારીખ:* ' + dStr + '\n' +
+                    '• *ફાઇલ:* `' + fileName + '`\n\n' +
+                    '📎 ડાઉનલોડ થયેલી બેકઅપ ફાઇલ (`.json`) અહીં જોડીને મોકલી શકો છો.';
+          var waUrl = 'https://api.whatsapp.com/send?text=' + encodeURIComponent(msg);
+          window.open(waUrl, '_blank');
+          showToast('✅ બેકઅપ ફાઇલ ડાઉનલોડ થઈ ગઈ અને WhatsApp ખૂલી ગયું છે!', 'success');
         })
         .catch(function(err) {
-          showToast('ક્ષતિ: ' + err.message, 'error');
+          showToast('ક્ષતિ: ' + (err && err.message ? err.message : 'બેકઅપ તૈયાર કરવામાં ભૂલ'), 'error');
         });
     }
 
