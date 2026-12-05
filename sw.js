@@ -1,8 +1,8 @@
-const CACHE_NAME = 'smart-grant-accounting-v2026.12.05.v8';
+const CACHE_NAME = 'smart-grant-accounting-v2026.12.05.v9';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
-  './manifest.webmanifest',
+  './manifest.json',
   './icon-192.png',
   './icon-512.png'
 ];
