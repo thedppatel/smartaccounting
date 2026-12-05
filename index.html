@@ -72,13 +72,14 @@
           var favEl = document.getElementById('app-favicon');
           if (favEl) { favEl.setAttribute('type', 'image/png'); favEl.setAttribute('href', png192); }
         }
+        var cleanAppUrl = window.location.origin + window.location.pathname;
         var manifestObj = {
           id: "smart-grant-accounting-" + sCode,
           name: sName + " - ગ્રાન્ટ એકાઉન્ટિંગ",
           short_name: sName.slice(0, 18),
           version: APP_BUILD_VERSION,
-          start_url: window.location.origin + window.location.pathname,
-          scope: window.location.origin + window.location.pathname,
+          start_url: cleanAppUrl,
+          scope: cleanAppUrl,
           display: "standalone",
           background_color: "#0b4f4a",
           theme_color: "#0f766e",
@@ -7300,3 +7301,4 @@
       event.target.value = '';
     }
   </script>
+</html>
