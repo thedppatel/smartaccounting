@@ -73,11 +73,11 @@
           if (favEl) { favEl.setAttribute('type', 'image/png'); favEl.setAttribute('href', png192); }
         }
         var manifestObj = {
-          id: "smart-grant-accounting-" + APP_BUILD_VERSION + "-" + sCode,
+          id: "smart-grant-accounting-" + sCode,
           name: sName + " - ગ્રાન્ટ એકાઉન્ટિંગ",
           short_name: sName.slice(0, 18),
           version: APP_BUILD_VERSION,
-          start_url: currentUrl,
+          start_url: window.location.origin + window.location.pathname,
           scope: window.location.origin + window.location.pathname,
           display: "standalone",
           background_color: "#0b4f4a",
