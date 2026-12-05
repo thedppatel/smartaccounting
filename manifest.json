@@ -1,15 +1,11 @@
 {
-  "id": "./?app=smart-grant-accounting",
-  "name": "Smart Grant Accounting",
-  "short_name": "Smart Grant Accounting",
-  "description": "Smart Grant Accounting System for Primary Schools",
-  "start_url": "./index.html",
+  "id": "/smartaccounting/",
+  "name": "સ્માર્ટ ગ્રાન્ટ એકાઉન્ટિંગ સિસ્ટમ",
+  "short_name": "ગ્રાન્ટ એકાઉન્ટિંગ",
+  "description": "શાળા ગ્રાન્ટ એકાઉન્ટિંગ, રોજમેળ, ખાતાવહી, વાઉચર અને પરિશિષ્ટ-૯ / ૧૦ વ્યવસ્થાપન",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "display_override": [
-    "standalone",
-    "minimal-ui"
-  ],
   "background_color": "#0b4f4a",
   "theme_color": "#0f766e",
   "orientation": "portrait",
@@ -18,25 +14,14 @@
       "src": "./icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "./icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "maskable"
+      "purpose": "any maskable"
     },
     {
       "src": "./icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "./icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
+      "purpose": "any maskable"
     }
   ]
 }
+```[cite: 22]
