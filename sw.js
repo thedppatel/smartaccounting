@@ -1,4 +1,4 @@
-const CACHE_NAME = 'smart-grant-accounting-v2026.12.05.v9';
+const CACHE_NAME = 'smart-grant-accounting-v2026.12.05.v10';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -9,7 +9,7 @@ const ASSETS_TO_CACHE = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS_TO_CACHE)).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS_TO_CACHE).catch(() => {})).then(() => self.skipWaiting())
   );
 });
 
