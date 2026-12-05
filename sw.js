@@ -1,4 +1,4 @@
-const CACHE_NAME = 'smart-grant-v4';
+const CACHE_NAME = 'smart-grant-v6';
 self.addEventListener('install', (e) => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', (e) => {
