@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "સ્માર્ટ ગ્રાન્ટ એકાઉન્ટિંગ સિસ્ટમ",
-  "short_name": "ગ્રાન્ટ એકાઉન્ટિંગ",
-  "description": "શાળા ગ્રાન્ટ એકાઉન્ટિંગ, રોજમેળ, ખાતાવહી, વાઉચર અને પરિશિષ્ટ-૯ / ૧૦ વ્યવસ્થાપન",
+  "name": "Smart Grant Accounting",
+  "short_name": "Grant Account",
+  "description": "Smart Grant Accounting System for Primary Schools",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
