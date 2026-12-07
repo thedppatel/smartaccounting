@@ -8898,53 +8898,58 @@
 
   var _cachedFreeGeminiModel = '';
 
-  async function discoverFreeGeminiModel(cleanKey) {
-    if (_cachedFreeGeminiModel) return _cachedFreeGeminiModel;
+  async function discoverAvailableGeminiModels(cleanKey) {
+    var discovered = [];
     var listUrl = 'https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(cleanKey);
     try {
       var resp = await fetch(listUrl, { method: 'GET' });
       var data = await resp.json().catch(function() { return {}; });
-      if (resp.ok && data && Array.isArray(data.models)) {
-        var supported = [];
+      if (!resp.ok) {
+        var errMsg = (data && data.error && data.error.message) ? data.error.message : ('HTTP ' + resp.status);
+        return { models: [], authError: errMsg };
+      }
+      if (data && Array.isArray(data.models)) {
+        var allValid = [];
         for (var i = 0; i < data.models.length; i++) {
           var m = data.models[i];
           var methods = Array.isArray(m.supportedGenerationMethods) ? m.supportedGenerationMethods : [];
           if (methods.indexOf('generateContent') !== -1 && typeof m.name === 'string') {
             var shortName = m.name.replace(/^models\//, '');
-            if (shortName.indexOf('gemini-1.5') === -1 && shortName.indexOf('gemini-1.0') === -1) {
-              supported.push(shortName);
+            if (shortName.indexOf('gemini') !== -1 && shortName.indexOf('embedding') === -1 && shortName.indexOf('imagen') === -1 && shortName.indexOf('veo') === -1) {
+              allValid.push(shortName);
             }
           }
         }
-        var preferredOrder = [
+        var preferred = [
           'gemini-2.5-flash-lite',
           'gemini-2.5-flash',
           'gemini-2.0-flash-lite',
           'gemini-2.0-flash'
         ];
-        for (var p = 0; p < preferredOrder.length; p++) {
-          if (supported.indexOf(preferredOrder[p]) !== -1) {
-            _cachedFreeGeminiModel = preferredOrder[p];
-            return _cachedFreeGeminiModel;
-          }
-        }
-        for (var s = 0; s < supported.length; s++) {
-          if (supported[s].indexOf('flash') !== -1 || supported[s].indexOf('gemini') !== -1) {
-            _cachedFreeGeminiModel = supported[s];
-            return _cachedFreeGeminiModel;
-          }
-        }
+        preferred.forEach(function(p) {
+          if (allValid.indexOf(p) !== -1) discovered.push(p);
+        });
+        allValid.forEach(function(mName) {
+          if (discovered.indexOf(mName) === -1) discovered.push(mName);
+        });
       }
     } catch (e) {}
-    return '';
+    return { models: discovered, authError: '' };
   }
 
   async function callGeminiWithFallback(apiKey, promptText) {
-    var cleanKey = String(apiKey || '').replace(new RegExp('[\s"\']', 'g'), '').trim();
-    var discovered = await discoverFreeGeminiModel(cleanKey);
+    var cleanKey = String(apiKey || '').replace(/\s+/g, '').replace(/['"]/g, '').trim();
+    var discRes = await discoverAvailableGeminiModels(cleanKey);
+    if (discRes.authError && discRes.authError.toLowerCase().indexOf('api key') !== -1) {
+      return { ok: false, error: discRes.authError };
+    }
+
     var candidates = [];
-    if (discovered) candidates.push(discovered);
-    ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.0-flash-lite', 'gemini-2.0-flash'].forEach(function(m) {
+    if (_cachedFreeGeminiModel) candidates.push(_cachedFreeGeminiModel);
+    discRes.models.forEach(function(m) {
+      if (candidates.indexOf(m) === -1) candidates.push(m);
+    });
+    ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'].forEach(function(m) {
       if (candidates.indexOf(m) === -1) candidates.push(m);
     });
 
@@ -8994,7 +8999,7 @@
     var inp = document.getElementById('gemini-api-key-input');
     var resBox = document.getElementById('gemini-key-test-result');
     var btn = document.getElementById('btn-test-gemini-key');
-    var keyVal = inp ? inp.value.replace(new RegExp('[\\s"\']', 'g'), '').trim() : '';
+    var keyVal = inp ? inp.value.replace(/\s+/g, '').replace(/['"]/g, '').trim() : '';
     if (!keyVal) {
       resBox.style.display = 'block';
       resBox.style.background = '#fef2f2';
@@ -9026,7 +9031,7 @@
   };
 
   window.saveGeminiKeySettings = function() {
-    var k = (document.getElementById('gemini-api-key-input').value || '').replace(new RegExp('[\\s"\']', 'g'), '').trim();
+    var k = (document.getElementById('gemini-api-key-input').value || '').replace(/\s+/g, '').replace(/['"]/g, '').trim();
     var autoFlag = document.getElementById('gemini-auto-on-type').checked ? '1' : '0';
     try {
       if (k) localStorage.setItem('SMART_GRANT_GEMINI_API_KEY', k);
@@ -9106,7 +9111,7 @@
     var grantRef = document.getElementById('smc-grant-ref') ? document.getElementById('smc-grant-ref').value.trim() : '';
     var extraAgendas = window.getExtraAgendasFromForm();
 
-    var apiKey = (localStorage.getItem('SMART_GRANT_GEMINI_API_KEY') || '').replace(new RegExp('[\\s"\']', 'g'), '').trim();
+    var apiKey = (localStorage.getItem('SMART_GRANT_GEMINI_API_KEY') || '').replace(/\s+/g, '').replace(/['"]/g, '').trim();
 
     if (!apiKey) {
       bodyEl.value = buildSmartOfflineGujaratiResolution(subjectText, dispDate, org, place, grantRef);
