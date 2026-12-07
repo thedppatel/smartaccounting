@@ -8896,13 +8896,62 @@
     if (modal) modal.style.display = 'none';
   };
 
+  var _cachedFreeGeminiModel = '';
+
+  async function discoverFreeGeminiModel(cleanKey) {
+    if (_cachedFreeGeminiModel) return _cachedFreeGeminiModel;
+    var listUrl = 'https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(cleanKey);
+    try {
+      var resp = await fetch(listUrl, { method: 'GET' });
+      var data = await resp.json().catch(function() { return {}; });
+      if (resp.ok && data && Array.isArray(data.models)) {
+        var supported = [];
+        for (var i = 0; i < data.models.length; i++) {
+          var m = data.models[i];
+          var methods = Array.isArray(m.supportedGenerationMethods) ? m.supportedGenerationMethods : [];
+          if (methods.indexOf('generateContent') !== -1 && typeof m.name === 'string') {
+            var shortName = m.name.replace(/^models\//, '');
+            if (shortName.indexOf('gemini-1.5') === -1 && shortName.indexOf('gemini-1.0') === -1) {
+              supported.push(shortName);
+            }
+          }
+        }
+        var preferredOrder = [
+          'gemini-2.5-flash-lite',
+          'gemini-2.5-flash',
+          'gemini-2.0-flash-lite',
+          'gemini-2.0-flash'
+        ];
+        for (var p = 0; p < preferredOrder.length; p++) {
+          if (supported.indexOf(preferredOrder[p]) !== -1) {
+            _cachedFreeGeminiModel = preferredOrder[p];
+            return _cachedFreeGeminiModel;
+          }
+        }
+        for (var s = 0; s < supported.length; s++) {
+          if (supported[s].indexOf('flash') !== -1 || supported[s].indexOf('gemini') !== -1) {
+            _cachedFreeGeminiModel = supported[s];
+            return _cachedFreeGeminiModel;
+          }
+        }
+      }
+    } catch (e) {}
+    return '';
+  }
+
   async function callGeminiWithFallback(apiKey, promptText) {
-    var cleanKey = String(apiKey || '').replace(new RegExp('[\\s"\']', 'g'), '').trim();
-    var models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
+    var cleanKey = String(apiKey || '').replace(new RegExp('[\s"\']', 'g'), '').trim();
+    var discovered = await discoverFreeGeminiModel(cleanKey);
+    var candidates = [];
+    if (discovered) candidates.push(discovered);
+    ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.0-flash-lite', 'gemini-2.0-flash'].forEach(function(m) {
+      if (candidates.indexOf(m) === -1) candidates.push(m);
+    });
+
     var lastErrMsg = 'Unknown API Error';
 
-    for (var i = 0; i < models.length; i++) {
-      var modelName = models[i];
+    for (var i = 0; i < candidates.length; i++) {
+      var modelName = candidates[i];
       var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent?key=' + encodeURIComponent(cleanKey);
       try {
         var resp = await fetch(url, {
@@ -8920,9 +8969,9 @@
         if (!resp.ok) {
           var apiErr = (data && data.error && data.error.message) ? data.error.message : ('HTTP ' + resp.status);
           lastErrMsg = modelName + ': ' + apiErr;
-          if (apiErr.toLowerCase().indexOf('api key not valid') !== -1 || resp.status === 400 || resp.status === 403) {
-            // If key itself is invalid, no need to retry other models
-            if (apiErr.toLowerCase().indexOf('api key') !== -1) break;
+          if (_cachedFreeGeminiModel === modelName) _cachedFreeGeminiModel = '';
+          if (apiErr.toLowerCase().indexOf('api key not valid') !== -1 || apiErr.toLowerCase().indexOf('api key') !== -1) {
+            break;
           }
           continue;
         }
@@ -8930,6 +8979,7 @@
           ? data.candidates[0].content.parts[0].text.trim()
           : '';
         if (aiText) {
+          _cachedFreeGeminiModel = modelName;
           return { ok: true, text: aiText, model: modelName };
         }
         lastErrMsg = modelName + ': ખાલી જવાબ મળ્યો';
