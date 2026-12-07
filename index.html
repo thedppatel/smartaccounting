@@ -829,6 +829,15 @@
       page-break-after: auto;
       break-after: auto;
     }
+    @media print {
+      .smc-tharaav-sheet.smc-print-excluded {
+        display: none !important;
+      }
+      .smc-tharaav-sheet.smc-last-printed {
+        page-break-after: auto !important;
+        break-after: auto !important;
+      }
+    }
     .smc-tharaav-header {
       text-align: center;
       border-bottom: 2px solid #000000;
@@ -2202,9 +2211,20 @@
 
           <div class="report-view-wrapper">
             <div class="no-print" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:10px;">
-              <h3 style="font-size:15px; font-weight:800; color:#1e1b4b;">
-                📜 <span>SMC ઠરાવબુક રજિસ્ટર</span> (<span id="smc-count-badge" class="num" style="color:#e11d48;">0</span> <span>ઠરાવ</span>)
-              </h3>
+              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <h3 style="font-size:15px; font-weight:800; color:#1e1b4b;">
+                  📜 <span>SMC ઠરાવબુક રજિસ્ટર</span> (<span id="smc-count-badge" class="num" style="color:#e11d48;">0</span> <span>ઠરાવ</span>)
+                </h3>
+                <span id="smc-selected-print-badge" style="background:#ffe4e6; color:#881337; border:1px solid #fda4af; padding:3px 10px; border-radius:20px; font-size:12px; font-weight:800;">
+                  પ્રિન્ટ / ઓડિટ માટે પસંદ: <strong id="smc-selected-count" class="num">0</strong>
+                </span>
+                <button type="button" onclick="selectAllSmcResolutions(true)" style="background:#f1f5f9; border:1px solid #cbd5e1; padding:5px 11px; border-radius:8px; font-size:12px; font-weight:700; cursor:pointer; color:#1e293b;">
+                  <i class="fa-solid fa-check-double" style="color:#0f766e;"></i> બધા પસંદ કરો
+                </button>
+                <button type="button" onclick="selectAllSmcResolutions(false)" style="background:#f1f5f9; border:1px solid #cbd5e1; padding:5px 11px; border-radius:8px; font-size:12px; font-weight:700; cursor:pointer; color:#475569;">
+                  પસંદગી રદ
+                </button>
+              </div>
               <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                 <select id="smc-filter-select" onchange="renderSmcBook()" style="padding:6px 12px; font-size:12.5px; font-weight:700; border:1.5px solid #cbd5e1; border-radius:10px; height:36px; outline:none;">
                   <option value="ALL">બધા જ ઠરાવો સાથે પ્રિન્ટ કરો</option>
@@ -5328,6 +5348,9 @@
         showToast('આ ટેબ માટે સિંગલ રિપોર્ટ પ્રિન્ટ ઉપલબ્ધ નથી. વાઉચર પ્રિન્ટ બટન વાપરો.', 'warning');
         return;
       }
+      if (currentTab === 'smcbook' && typeof syncSmcPrintSelectionState === 'function') {
+        syncSmcPrintSelectionState();
+      }
 
       var isLandscape = (currentTab === 'entry' || currentTab === 'multicolumn' || currentTab === 'grantreg' || currentTab === 'expense' || currentTab === 'billreg' || currentTab === 'deadstock');
       var styleTag = document.getElementById('dynamic-print-page-style');
@@ -6054,7 +6077,18 @@
       var hasDeadStock = acc.fyEntries.some(function(item) { return !!extractDeadStockInfo(item).deadStock; });
       var views = ['dashboard', 'p10', 'p9', 'trial', 'daybook', 'ledger', 'multicolumn', 'grantreg', 'expense', 'billreg'];
       if (hasDeadStock) views.push('deadstock');
-      if (smcResolutions && smcResolutions.length > 0) views.push('smcbook');
+      var allSmcList = (typeof loadSmcResolutionsFromStorage === 'function') ? loadSmcResolutionsFromStorage() : (smcResolutions || []);
+      var hasAnySmcChecked = false;
+      if (window._selectedSmcPrintIds) {
+        Object.keys(window._selectedSmcPrintIds).forEach(function(k) {
+          if (window._selectedSmcPrintIds[k]) hasAnySmcChecked = true;
+        });
+      }
+      var includeSmcInDossier = allSmcList && allSmcList.length > 0;
+      if (includeSmcInDossier) {
+        if (typeof renderSmcBook === 'function') renderSmcBook();
+        views.push('smcbook');
+      }
       views.forEach(function(vId) {
         var el = document.getElementById('view-' + vId);
         if (el) {
@@ -6063,6 +6097,19 @@
           sec.className = 'audit-page-section ' + (isLandscape ? 'is-landscape-page' : 'is-portrait-page');
           var clone = el.cloneNode(true);
           clone.style.display = 'block';
+          if (vId === 'smcbook' && hasAnySmcChecked) {
+            var keptCount = 0;
+            clone.querySelectorAll('.smc-tharaav-sheet').forEach(function(sh) {
+              var sid = sh.getAttribute('data-smc-id');
+              if (!window._selectedSmcPrintIds || !window._selectedSmcPrintIds[sid]) {
+                sh.remove();
+              } else {
+                sh.classList.remove('smc-print-excluded');
+                keptCount++;
+              }
+            });
+            if (keptCount === 0) return;
+          }
           clone.querySelectorAll('.table-responsive').forEach(function(trWrap) { trWrap.style.overflow = 'visible'; trWrap.style.width = '100%'; });
           clone.querySelectorAll('.ledger-table').forEach(function(t) { t.style.width = '100%'; t.style.minWidth = '0'; });
           sec.appendChild(clone);
@@ -9649,11 +9696,19 @@
         '</div>';
 
       var safeId = String(r.id).split("'").join("\\'");
+      var isChecked = (window._selectedSmcPrintIds && window._selectedSmcPrintIds[String(r.id)]) ? ' checked' : '';
+      var borderHighlight = (window._selectedSmcPrintIds && window._selectedSmcPrintIds[String(r.id)]) ? ' border-color:#e11d48; box-shadow:0 0 0 2px rgba(225,29,72,0.18);' : '';
 
-      return '<div class="smc-tharaav-sheet">' +
-        '<div class="no-print" style="display:flex; justify-content:flex-end; gap:6px; margin-bottom:8px;">' +
-          '<button type="button" onclick="editSmcResolution(\'' + safeId + '\')" class="btn-tbl-action btn-tbl-edit" title="ઠરાવ સુધારો"><i class="fa-solid fa-pen-to-square"></i></button>' +
-          '<button type="button" onclick="deleteSmcResolution(\'' + safeId + '\')" class="btn-tbl-action btn-tbl-del" title="ઠરાવ કાઢી નાખો"><i class="fa-solid fa-trash-can"></i></button>' +
+      return '<div class="smc-tharaav-sheet" data-smc-id="' + String(r.id).replace(/"/g, '&quot;') + '" style="' + borderHighlight + '">' +
+        '<div class="no-print" style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; background:#fff1f2; border:1px solid #fecdd3; padding:6px 10px; border-radius:10px;">' +
+          '<label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; font-size:12.5px; font-weight:800; color:#881337; margin:0;">' +
+            '<input type="checkbox" class="smc-print-chk" data-smc-id="' + String(r.id).replace(/"/g, '&quot;') + '"' + isChecked + ' onchange="handleSmcPrintCheckboxChange(this)" style="transform:scale(1.3); accent-color:#e11d48; cursor:pointer;">' +
+            '<span>પ્રિન્ટ / PDF અને ઓડિટ બુકલેટ માટે પસંદ કરો (ઠરાવ નં. ' + r.resNo + ')</span>' +
+          '</label>' +
+          '<div style="display:flex; gap:6px;">' +
+            '<button type="button" onclick="editSmcResolution(\'' + safeId + '\')" class="btn-tbl-action btn-tbl-edit" title="ઠરાવ સુધારો"><i class="fa-solid fa-pen-to-square"></i></button>' +
+            '<button type="button" onclick="deleteSmcResolution(\'' + safeId + '\')" class="btn-tbl-action btn-tbl-del" title="ઠરાવ કાઢી નાખો"><i class="fa-solid fa-trash-can"></i></button>' +
+          '</div>' +
         '</div>' +
         '<div class="smc-tharaav-header">' +
           '<div style="font-size:16px; font-weight:900; color:#1e1b4b;">' + org + '</div>' +
@@ -9677,6 +9732,56 @@
         '</div>' +
       '</div>';
     }).join('');
+    syncSmcPrintSelectionState();
+  };
+
+  window._selectedSmcPrintIds = window._selectedSmcPrintIds || {};
+
+  window.syncSmcPrintSelectionState = function() {
+    var sheets = document.querySelectorAll('#smc-book-print-area .smc-tharaav-sheet');
+    var checkedCount = 0;
+    sheets.forEach(function(sh) {
+      var chk = sh.querySelector('.smc-print-chk');
+      var id = sh.getAttribute('data-smc-id');
+      if (chk && chk.checked) {
+        checkedCount++;
+        if (id) window._selectedSmcPrintIds[id] = true;
+        sh.style.borderColor = '#e11d48';
+        sh.style.boxShadow = '0 0 0 2px rgba(225,29,72,0.18)';
+      } else {
+        if (id) delete window._selectedSmcPrintIds[id];
+        sh.style.borderColor = '#000000';
+        sh.style.boxShadow = 'none';
+      }
+    });
+
+    var cntEl = document.getElementById('smc-selected-count');
+    if (cntEl) cntEl.innerText = checkedCount;
+
+    var lastPrinted = null;
+    sheets.forEach(function(sh) {
+      sh.classList.remove('smc-print-excluded', 'smc-last-printed');
+      var chk = sh.querySelector('.smc-print-chk');
+      if (checkedCount > 0 && (!chk || !chk.checked)) {
+        sh.classList.add('smc-print-excluded');
+      } else {
+        lastPrinted = sh;
+      }
+    });
+    if (lastPrinted) {
+      lastPrinted.classList.add('smc-last-printed');
+    }
+  };
+
+  window.handleSmcPrintCheckboxChange = function() {
+    syncSmcPrintSelectionState();
+  };
+
+  window.selectAllSmcResolutions = function(state) {
+    document.querySelectorAll('#smc-book-print-area .smc-print-chk').forEach(function(chk) {
+      chk.checked = !!state;
+    });
+    syncSmcPrintSelectionState();
   };
 
   function initSmcEnhancements() {
