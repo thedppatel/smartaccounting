@@ -8897,6 +8897,17 @@
   };
 
   var _cachedFreeGeminiModel = '';
+  var _isGeminiRequestInFlight = false;
+  var _geminiActiveReqId = 0;
+  var _DEFAULT_GEMINI_BTN_HTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> <span>✨ Gemini AI થી ઠરાવ લખો</span>';
+
+  function resetGeminiDraftButton() {
+    var btn = document.getElementById('btn-gemini-draft-smc');
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = _DEFAULT_GEMINI_BTN_HTML;
+    }
+  }
 
   async function discoverAvailableGeminiModels(cleanKey) {
     var discovered = [];
@@ -8915,16 +8926,22 @@
           var methods = Array.isArray(m.supportedGenerationMethods) ? m.supportedGenerationMethods : [];
           if (methods.indexOf('generateContent') !== -1 && typeof m.name === 'string') {
             var shortName = m.name.replace(/^models\//, '');
-            if (shortName.indexOf('gemini') !== -1 && shortName.indexOf('embedding') === -1 && shortName.indexOf('imagen') === -1 && shortName.indexOf('veo') === -1) {
+            if (
+              shortName.indexOf('gemini') !== -1 &&
+              shortName.indexOf('embedding') === -1 &&
+              shortName.indexOf('imagen') === -1 &&
+              shortName.indexOf('veo') === -1 &&
+              shortName.indexOf('-latest') === -1
+            ) {
               allValid.push(shortName);
             }
           }
         }
         var preferred = [
-          'gemini-2.5-flash-lite',
           'gemini-2.5-flash',
-          'gemini-2.0-flash-lite',
-          'gemini-2.0-flash'
+          'gemini-2.5-flash-lite',
+          'gemini-2.0-flash',
+          'gemini-2.0-flash-lite'
         ];
         preferred.forEach(function(p) {
           if (allValid.indexOf(p) !== -1) discovered.push(p);
@@ -8945,7 +8962,9 @@
     }
 
     var candidates = [];
-    if (_cachedFreeGeminiModel) candidates.push(_cachedFreeGeminiModel);
+    if (_cachedFreeGeminiModel && _cachedFreeGeminiModel.indexOf('-latest') === -1) {
+      candidates.push(_cachedFreeGeminiModel);
+    }
     discRes.models.forEach(function(m) {
       if (candidates.indexOf(m) === -1) candidates.push(m);
     });
@@ -8958,17 +8977,21 @@
     for (var i = 0; i < candidates.length; i++) {
       var modelName = candidates[i];
       var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent?key=' + encodeURIComponent(cleanKey);
+      var reqBody = {
+        contents: [{ parts: [{ text: promptText }] }],
+        generationConfig: {
+          temperature: 0.7,
+          maxOutputTokens: 2048
+        }
+      };
+      if (modelName.indexOf('gemini-2.5') !== -1) {
+        reqBody.generationConfig.thinkingConfig = { thinkingBudget: 0 };
+      }
       try {
         var resp = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: promptText }] }],
-            generationConfig: {
-              temperature: 0.75,
-              maxOutputTokens: 900
-            }
-          })
+          body: JSON.stringify(reqBody)
         });
         var data = await resp.json().catch(function() { return {}; });
         if (!resp.ok) {
@@ -8980,14 +9003,15 @@
           }
           continue;
         }
-        var aiText = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0].text)
-          ? data.candidates[0].content.parts[0].text.trim()
-          : '';
-        if (aiText) {
+        var aiText = '';
+        if (data && data.candidates && data.candidates[0] && data.candidates[0].content && Array.isArray(data.candidates[0].content.parts)) {
+          aiText = data.candidates[0].content.parts.map(function(p) { return p.text || ''; }).join('').trim();
+        }
+        if (aiText && aiText.length >= 60) {
           _cachedFreeGeminiModel = modelName;
           return { ok: true, text: aiText, model: modelName };
         }
-        lastErrMsg = modelName + ': ખાલી જવાબ મળ્યો';
+        lastErrMsg = modelName + ': અપૂર્ણ જવાબ મળ્યો';
       } catch (netErr) {
         lastErrMsg = 'નેટવર્ક / CORS ક્ષતિ: ' + (netErr && netErr.message ? netErr.message : 'Connection failed');
       }
@@ -9014,7 +9038,7 @@
     resBox.style.color = '#581c87';
     resBox.innerHTML = '⏳ Google Gemini સર્વર સાથે કનેક્શન ચકાસાઈ રહ્યું છે...';
 
-    var testRes = await callGeminiWithFallback(keyVal, 'ફક્ત "સફળ" લખો.');
+    var testRes = await callGeminiWithFallback(keyVal, 'ગુજરાતીમાં આખું વાક્ય લખો: શાળા વ્યવસ્થાપન સમિતિની બેઠકમાં સર્વાનુમતે ઠરાવ પસાર કરવામાં આવ્યો છે.');
     btn.disabled = false;
     btn.innerHTML = '<i class="fa-solid fa-flask-vial"></i> API Key ચકાસો';
 
@@ -9084,8 +9108,9 @@
       var subj = subjEl.value.trim();
       if (subj.length < 10 || subj === lastAutoDraftedSubject) return;
       if (bodyEl.value.trim() !== '' && bodyEl.getAttribute('data-manual-edited') === '1') return;
+      if (_isGeminiRequestInFlight) return;
       window.generateSmcResolutionWithGemini(true);
-    }, 1100);
+    }, 1500);
   };
 
   window.generateSmcResolutionWithGemini = async function(isSilentAuto) {
@@ -9102,7 +9127,15 @@
       return;
     }
 
+    if (geminiTypingTimer) {
+      clearTimeout(geminiTypingTimer);
+      geminiTypingTimer = null;
+    }
+
+    var myReqId = ++_geminiActiveReqId;
+    _isGeminiRequestInFlight = true;
     lastAutoDraftedSubject = subjectText;
+
     var dEl = document.getElementById('smc-date');
     var dVal = (dEl && dEl.value) ? dEl.value : new Date().toISOString().split('T')[0];
     var dispDate = dVal.split('-').reverse().join('/');
@@ -9114,6 +9147,8 @@
     var apiKey = (localStorage.getItem('SMART_GRANT_GEMINI_API_KEY') || '').replace(/\s+/g, '').replace(/['"]/g, '').trim();
 
     if (!apiKey) {
+      _isGeminiRequestInFlight = false;
+      resetGeminiDraftButton();
       bodyEl.value = buildSmartOfflineGujaratiResolution(subjectText, dispDate, org, place, grantRef);
       bodyEl.removeAttribute('data-manual-edited');
       if (statusEl) {
@@ -9125,7 +9160,6 @@
       return;
     }
 
-    var origBtnHtml = btn ? btn.innerHTML : '';
     if (btn) {
       btn.disabled = true;
       btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Gemini AI લખે છે...</span>';
@@ -9149,22 +9183,27 @@
       'કડક નિયમો:\n' +
       '૧. કોઈ રેડીમેડ ટેમ્પ્લેટ જેવી સામાન્ય ભાષા ન વાપરતા, વિષયમાં જણાવેલ ચોક્કસ કામ, જરૂરિયાત, કારણો અને અમલવારીની પદ્ધતિનો સ્પષ્ટ ઉલ્લેખ કરવો.\n' +
       '૨. ખર્ચ કે કામગીરી કરવાની અગાઉથી મંજૂરી આપતો (Prospective) ઠરાવ લખવો (એટલે કે પહેલા ઠરાવ કરીને પછી ખર્ચ કરવાનો હોય તે મુજબની ભાષા રાખવી).\n' +
-      '૩. ઠરાવ ૨ થી ૩ સુવ્યવસ્થિત ફકરામાં લખો: પહેલા ફકરામાં સભા મળવાની વિગત અને વિષયની રજૂઆત/જરૂરિયાત, બીજા ફકરામાં સમિતિની ચર્ચા અને નિયમાનુસાર ભાવપત્રકો/ક્વોટેશન/ખરાઈ/ડેડ સ્ટોક નોંધ વગેરેની શરતો સાથે સર્વાનુમતે લેવાયેલ નિર્ણય.\n' +
-      '૪. ફક્ત ઠરાવનો મુખ્ય લખાણ (Resolution Body) જ આપો. કોઈ હેડિંગ, તારીખનું અલગ મથાળું, બુલેટ ચિહ્નો કે માર્કડાઉન (**) ન લખો.\n\n' +
+      '૩. ઠરાવ ૨ થી ૩ સંપૂર્ણ અને સુવ્યવસ્થિત ફકરામાં લખો: પહેલા ફકરામાં સભા મળવાની વિગત અને વિષયની રજૂઆત/જરૂરિયાત, બીજા ફકરામાં સમિતિની ચર્ચા અને નિયમાનુસાર ભાવપત્રકો/ક્વોટેશન/ખરાઈ/ડેડ સ્ટોક નોંધ વગેરેની શરતો સાથે સર્વાનુમતે લેવાયેલ નિર્ણય.\n' +
+      '૪. ફક્ત ઠરાવનું સંપૂર્ણ ગુજરાતી લખાણ (Resolution Body) જ આપો. વાક્ય અધૂરું ન છોડવું. કોઈ હેડિંગ, તારીખનું અલગ મથાળું, બુલેટ ચિહ્નો કે માર્કડાઉન (**) ન લખો.\n\n' +
       'શાળાનું નામ: ' + org + '\n' +
       'સભા તારીખ: ' + dispDate + '\n' +
       'સ્થળ: ' + place + '\n' +
       (grantRef ? ('સંબંધિત ગ્રાન્ટ / અંદાજિત રકમ: ' + grantRef + '\n') : '') +
       'સભાનો મુખ્ય વિષય / એજન્ડા: ' + subjectText + extraText;
 
-    var aiResult = await callGeminiWithFallback(apiKey, promptText);
-
-    if (btn) {
-      btn.disabled = false;
-      btn.innerHTML = origBtnHtml;
+    var aiResult;
+    try {
+      aiResult = await callGeminiWithFallback(apiKey, promptText);
+    } finally {
+      if (myReqId === _geminiActiveReqId) {
+        _isGeminiRequestInFlight = false;
+        resetGeminiDraftButton();
+      }
     }
 
-    if (aiResult.ok) {
+    if (myReqId !== _geminiActiveReqId) return;
+
+    if (aiResult && aiResult.ok) {
       var cleanAiText = aiResult.text.replace(/\*\*/g, '').replace(/^#+\s*/gm, '').trim();
       bodyEl.value = cleanAiText;
       bodyEl.removeAttribute('data-manual-edited');
@@ -9180,9 +9219,9 @@
       if (statusEl) {
         statusEl.style.display = 'block';
         statusEl.style.color = '#b91c1c';
-        statusEl.innerHTML = '⚠️ <strong>Gemini API ક્ષતિ:</strong> ' + aiResult.error + '<br><span style="color:#475569;">(હાલ પૂરતો ઑફલાઇન ઠરાવ મુકાયો છે. ઉપર "API Key" બટનમાં જઈ કી ચકાસો.)</span>';
+        statusEl.innerHTML = '⚠️ <strong>Gemini API ક્ષતિ:</strong> ' + (aiResult ? aiResult.error : 'Error') + '<br><span style="color:#475569;">(હાલ પૂરતો ઑફલાઇન ઠરાવ મુકાયો છે. ઉપર "API Key" બટનમાં જઈ કી ચકાસો.)</span>';
       }
-      if (!isSilentAuto) toastSafe('❌ Gemini API ક્ષતિ: ' + aiResult.error, 'error');
+      if (!isSilentAuto) toastSafe('❌ Gemini API ક્ષતિ: ' + (aiResult ? aiResult.error : 'Error'), 'error');
     }
   };
 
