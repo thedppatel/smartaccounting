@@ -1,0 +1,29 @@
+{
+  "id": "https://thedppatel.github.io/smartaccounting/",
+  "name": "Smart Grant Accounting",
+  "short_name": "Grant Account",
+  "description": "Smart Grant Accounting System for Primary Schools",
+  "start_url": "https://thedppatel.github.io/smartaccounting/",
+  "scope": "https://thedppatel.github.io/smartaccounting/",
+  "display": "standalone",
+  "background_color": "#0f766e",
+  "theme_color": "#0f766e",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "https://thedppatel.github.io/smartaccounting/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://thedppatel.github.io/smartaccounting/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "https://thedppatel.github.io/smartaccounting/icon-1024.png",
+      "sizes": "1024x1024",
+      "type": "image/png"
+    }
+  ]
+}
