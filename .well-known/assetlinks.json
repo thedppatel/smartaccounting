@@ -3,6 +3,6 @@
       "target": {
         "namespace": "android_app",
         "package_name": "io.github.thedppatel.twa",
-        "sha256_cert_fingerprints": ["1D:35:D1:3F:1C:FE:0B:5D:11:A2:98:AA:F3:8F:B8:45:EF:C2:E2:FC:A9:D8:04:EE:1B:1B:4C:96:FA:96:C4:D9"]
+        "sha256_cert_fingerprints": ["5B:83:5B:75:F2:C0:8E:C2:5C:8D:11:6A:E8:66:B9:65:58:F6:FF:E2:59:74:D0:2C:98:29:1D:80:F7:28:47:2D"]
       }
     }]
