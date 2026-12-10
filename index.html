@@ -5647,16 +5647,27 @@
       var opDateText = '01/04';
       if (!acc.isAll && selectedFY && selectedFY.indexOf('-') !== -1) {
         opDateText = '01/04/' + selectedFY.split('-')[0];
+      } else if (acc.fyEntries && acc.fyEntries.length > 0) {
+        var firstFy = getFinancialYear(acc.fyEntries[0].date);
+        if (firstFy && firstFy.indexOf('-') !== -1) {
+          opDateText = '01/04/' + firstFy.split('-')[0];
+        }
       }
 
-      var trOp = document.createElement('tr'); trOp.style.background = '#eef2ff'; trOp.style.fontWeight = 'bold';
-      trOp.innerHTML = 
-        '<td class="text-center num font-bold nowrap">' + opDateText + '</td><td><strong>ગત વર્ષની આખર સિલક (Opening Balance)</strong></td>' +
-        '<td class="text-center nowrap">Opening</td><td class="text-center num nowrap">-</td>' +
-        '<td class="text-right num font-bold nowrap">' + fmt(acc.openingCash) + '</td><td class="text-right num font-bold nowrap">' + fmt(acc.openingBank) + '</td>' +
-        '<td class="text-center nowrap">-</td><td class="text-center num nowrap">-</td><td class="text-right num nowrap">₹ 0.00</td><td class="text-right num nowrap">₹ 0.00</td>';
-      tbody.appendChild(trOp);
-      rc += acc.openingCash; rb += acc.openingBank;
+      var hasExplicitOpeningOnStart = (acc.fyEntries || []).some(function(e) {
+        return String(e.vtype || '').trim().toLowerCase() === 'opening' && (e.displayDate || '') === opDateText;
+      });
+
+      if (acc.openingBalance !== 0 || !hasExplicitOpeningOnStart) {
+        var trOp = document.createElement('tr'); trOp.style.background = '#eef2ff'; trOp.style.fontWeight = 'bold';
+        trOp.innerHTML = 
+          '<td class="text-center num font-bold nowrap">' + opDateText + '</td><td><strong>ગત વર્ષની આખર સિલક (Opening Balance)</strong></td>' +
+          '<td class="text-center nowrap">Opening</td><td class="text-center num nowrap">-</td>' +
+          '<td class="text-right num font-bold nowrap">' + fmt(acc.openingCash) + '</td><td class="text-right num font-bold nowrap">' + fmt(acc.openingBank) + '</td>' +
+          '<td class="text-center nowrap">-</td><td class="text-center num nowrap">-</td><td class="text-right num nowrap">₹ 0.00</td><td class="text-right num nowrap">₹ 0.00</td>';
+        tbody.appendChild(trOp);
+        rc += acc.openingCash; rb += acc.openingBank;
+      }
 
       acc.fyEntries.forEach(function(e) {
         var isR = checkIsInflow(e.vtype), isCash = e.mode.toLowerCase() === 'cash';
@@ -6556,10 +6567,20 @@
           var opDateExcel = '01/04';
           if (!acc.isAll && selectedFY && selectedFY.indexOf('-') !== -1) {
             opDateExcel = '01/04/' + selectedFY.split('-')[0];
+          } else if (acc.fyEntries && acc.fyEntries.length > 0) {
+            var firstFyEx = getFinancialYear(acc.fyEntries[0].date);
+            if (firstFyEx && firstFyEx.indexOf('-') !== -1) {
+              opDateExcel = '01/04/' + firstFyEx.split('-')[0];
+            }
           }
-          var opR = ws.addRow([opDateExcel, 'ઓપનિંગ સિલક', 'Opening', '-', acc.openingCash, acc.openingBank, '-', '-', 0, 0]);
-          styleDataRow(opR, cols, [false, false, false, false, true, true, false, false, true, true], false);
-          rc += acc.openingCash; rb += acc.openingBank; rowIdx++;
+          var hasExplicitOpeningExcel = (acc.fyEntries || []).some(function(e) {
+            return String(e.vtype || '').trim().toLowerCase() === 'opening' && (e.displayDate || '') === opDateExcel;
+          });
+          if (acc.openingBalance !== 0 || !hasExplicitOpeningExcel) {
+            var opR = ws.addRow([opDateExcel, 'ઓપનિંગ સિલક', 'Opening', '-', acc.openingCash, acc.openingBank, '-', '-', 0, 0]);
+            styleDataRow(opR, cols, [false, false, false, false, true, true, false, false, true, true], false);
+            rc += acc.openingCash; rb += acc.openingBank; rowIdx++;
+          }
           acc.fyEntries.forEach(function(e) {
             var isR = checkIsInflow(e.vtype), isCash = e.mode.toLowerCase() === 'cash';
             var r_c = isR && isCash ? e.amount : 0, r_b = isR && !isCash ? e.amount : 0;
