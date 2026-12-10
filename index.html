@@ -4191,7 +4191,6 @@
         var refVal = document.getElementById('f-refno').value.trim();
         var batchId = generateBatchId();
         var batchTag = refVal ? (' [ચેક: ' + refVal + ' (સંયુક્ત)]') : (' [સંયુક્ત બેચ: ' + batchId + ']');
-        if (verifiedEmail && !isAdmin) batchTag += ' [By: ' + verifiedEmail + ']';
 
         var hasMissingField = false;
 
@@ -4297,10 +4296,6 @@
       var finalRemarks = remarksVal;
       if (dsVal) finalRemarks = (finalRemarks ? (finalRemarks + ' [DS: ' + dsVal + ']') : ('[DS: ' + dsVal + ']'));
       if (refVal) finalRemarks = (finalRemarks ? (finalRemarks + ' [Ref: ' + refVal + ']') : ('[Ref: ' + refVal + ']'));
-      if (verifiedEmail && !isAdmin) {
-        var byTag = '[By: ' + verifiedEmail + ']';
-        if (!finalRemarks.includes('[By:')) finalRemarks = (finalRemarks ? (finalRemarks + ' ') : '') + byTag;
-      }
 
       var formData = {
         schoolCode: schoolCode, verifiedEmail: verifiedEmail, adminPin: adminPin, account: currentAccount,
@@ -4379,7 +4374,7 @@
       var dsParsed = extractDeadStockInfo(e);
       if (document.getElementById('f-deadstock')) document.getElementById('f-deadstock').value = dsParsed.deadStock || '';
       document.getElementById('f-purpose').value = e.purpose || '';
-      document.getElementById('f-remarks').value = dsParsed.cleanRemarks || '';
+      document.getElementById('f-remarks').value = (dsParsed.cleanRemarks || '').replace(/\s*\[By:\s*[^\]]+\]/gi, '').trim();
       document.getElementById('form-mode-title').innerHTML = '<i class="fa-solid fa-pen-to-square" style="color:#2563eb;"></i> એન્ટ્રી સુધારો (વાઉચર નં. ' + e.vno + ')';
       document.getElementById('btn-save').innerHTML = '<i class="fa-solid fa-check"></i> સુધારો સાચવો (Update)';
       document.getElementById('btn-save').style.background = 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)';
@@ -5464,7 +5459,7 @@
         var batchBadgeHtml = '';
         var rem = e.remarks || '';
         var batchMatch = rem.match(/\[(સંયુક્ત બેચ: B-[0-9]+|ચેક: [^\]]+ \(સંયુક્ત\))\]/);
-        var cleanRem = rem;
+        var cleanRem = rem.replace(/\s*\[By:\s*[^\]]+\]/gi, '').trim();
         var dsMatch = cleanRem.match(/\[DS:\s*([^\]]+)\]/i);
         if (dsMatch) {
           cleanRem = cleanRem.replace(dsMatch[0], '').trim();
