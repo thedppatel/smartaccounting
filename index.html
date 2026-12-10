@@ -4577,7 +4577,59 @@
       }
     }
 
+    function getEntrySortTimestamp(e) {
+      if (!e) return 0;
+      var s = String(e.date || e.displayDate || '').trim();
+      var ymd = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+      if (ymd) {
+        return new Date(parseInt(ymd[1], 10), parseInt(ymd[2], 10) - 1, parseInt(ymd[3], 10)).getTime();
+      }
+      var dmy = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/);
+      if (dmy) {
+        return new Date(parseInt(dmy[3], 10), parseInt(dmy[2], 10) - 1, parseInt(dmy[1], 10)).getTime();
+      }
+      return 0;
+    }
+
+    function sortAllEntriesSmart(list) {
+      if (!Array.isArray(list)) return [];
+      return list
+        .map(function(item, idx) {
+          normalizeEntryDates(item);
+          return { item: item, idx: idx };
+        })
+        .sort(function(a, b) {
+          var x = a.item;
+          var y = b.item;
+
+          // ૧. તારીખ મુજબ સૉર્ટિંગ (જૂની તારીખ પહેલા)
+          var tX = getEntrySortTimestamp(x);
+          var tY = getEntrySortTimestamp(y);
+          if (tX !== tY) return tX - tY;
+
+          // ૨. સરખી તારીખે એક જ ગ્રાન્ટ પ્રકાર હોય ત્યારે Receipt/Opening પહેલા, Payment/Return પછી
+          var gX = String(x.grant || '').trim().toLowerCase();
+          var gY = String(y.grant || '').trim().toLowerCase();
+          if (gX && gX === gY) {
+            var inX = checkIsInflow(x.vtype);
+            var inY = checkIsInflow(y.vtype);
+            if (inX !== inY) {
+              return inX ? -1 : 1;
+            }
+          }
+
+          // ૩. બાકી બધામાં જે એન્ટ્રી પહેલા કરી હોય તે પહેલા
+          var ordX = (x.rowIndex !== undefined && x.rowIndex !== null) ? Number(x.rowIndex) : a.idx;
+          var ordY = (y.rowIndex !== undefined && y.rowIndex !== null) ? Number(y.rowIndex) : b.idx;
+          if (!isNaN(ordX) && !isNaN(ordY) && ordX !== ordY) return ordX - ordY;
+
+          return a.idx - b.idx;
+        })
+        .map(function(wrap) { return wrap.item; });
+    }
+
     function computeVoucherNumbers() {
+      allEntries = sortAllEntriesSmart(allEntries);
       var infAll = 0, outfAll = 0, fyCounts = {};
       allEntries.forEach(function(e) {
         normalizeEntryDates(e);
@@ -5597,16 +5649,19 @@
       var tbody = document.getElementById('tbody-mc'); tbody.innerHTML = '';
       var rc = 0, rb = 0, pc = 0, pb = 0;
 
-      if (acc.openingBalance !== 0) {
-        var trOp = document.createElement('tr'); trOp.style.background = '#eef2ff'; trOp.style.fontWeight = 'bold';
-        trOp.innerHTML = 
-          '<td class="text-center num font-bold nowrap">01/04</td><td><strong>ગત વર્ષની આખર સિલક (Opening Balance)</strong></td>' +
-          '<td class="text-center nowrap">Opening</td><td class="text-center num nowrap">-</td>' +
-          '<td class="text-right num font-bold nowrap">' + fmt(acc.openingCash) + '</td><td class="text-right num font-bold nowrap">' + fmt(acc.openingBank) + '</td>' +
-          '<td class="text-center nowrap">-</td><td class="text-center num nowrap">-</td><td class="text-right num nowrap">₹ 0.00</td><td class="text-right num nowrap">₹ 0.00</td>';
-        tbody.appendChild(trOp);
-        rc += acc.openingCash; rb += acc.openingBank;
+      var opDateText = '01/04';
+      if (!acc.isAll && selectedFY && selectedFY.indexOf('-') !== -1) {
+        opDateText = '01/04/' + selectedFY.split('-')[0];
       }
+
+      var trOp = document.createElement('tr'); trOp.style.background = '#eef2ff'; trOp.style.fontWeight = 'bold';
+      trOp.innerHTML = 
+        '<td class="text-center num font-bold nowrap">' + opDateText + '</td><td><strong>ગત વર્ષની આખર સિલક (Opening Balance)</strong></td>' +
+        '<td class="text-center nowrap">Opening</td><td class="text-center num nowrap">-</td>' +
+        '<td class="text-right num font-bold nowrap">' + fmt(acc.openingCash) + '</td><td class="text-right num font-bold nowrap">' + fmt(acc.openingBank) + '</td>' +
+        '<td class="text-center nowrap">-</td><td class="text-center num nowrap">-</td><td class="text-right num nowrap">₹ 0.00</td><td class="text-right num nowrap">₹ 0.00</td>';
+      tbody.appendChild(trOp);
+      rc += acc.openingCash; rb += acc.openingBank;
 
       acc.fyEntries.forEach(function(e) {
         var isR = checkIsInflow(e.vtype), isCash = e.mode.toLowerCase() === 'cash';
@@ -6503,11 +6558,13 @@
           addBanner(ws, cols, 'MULTI COLUMN CASH/BANK BOOK (રોકડ અને બેંક મેળ)', acc);
           addTableHead(ws, ['તારીખ', 'વિગત', 'Rec Type', 'Rec No', 'Rec Cash (₹)', 'Rec Bank (₹)', 'Pay Type', 'Pay No', 'Pay Cash (₹)', 'Pay Bank (₹)']);
           var rc = 0, rb = 0, pc = 0, pb = 0, rowIdx = 0;
-          if (acc.openingBalance !== 0) {
-            var opR = ws.addRow(['01/04', 'ઓપનિંગ સિલક', 'Opening', '-', acc.openingCash, acc.openingBank, '-', '-', 0, 0]);
-            styleDataRow(opR, cols, [false, false, false, false, true, true, false, false, true, true], false);
-            rc += acc.openingCash; rb += acc.openingBank; rowIdx++;
+          var opDateExcel = '01/04';
+          if (!acc.isAll && selectedFY && selectedFY.indexOf('-') !== -1) {
+            opDateExcel = '01/04/' + selectedFY.split('-')[0];
           }
+          var opR = ws.addRow([opDateExcel, 'ઓપનિંગ સિલક', 'Opening', '-', acc.openingCash, acc.openingBank, '-', '-', 0, 0]);
+          styleDataRow(opR, cols, [false, false, false, false, true, true, false, false, true, true], false);
+          rc += acc.openingCash; rb += acc.openingBank; rowIdx++;
           acc.fyEntries.forEach(function(e) {
             var isR = checkIsInflow(e.vtype), isCash = e.mode.toLowerCase() === 'cash';
             var r_c = isR && isCash ? e.amount : 0, r_b = isR && !isCash ? e.amount : 0;
