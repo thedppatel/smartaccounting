@@ -4621,7 +4621,14 @@
           var tY = getEntrySortTimestamp(y);
           if (tX !== tY) return tX - tY;
 
-          // ૨. સરખી તારીખે એક જ ગ્રાન્ટ પ્રકાર હોય ત્યારે Receipt/Opening પહેલા, Payment/Return પછી
+          // ૧-બ. સરખી તારીખે Opening ની એન્ટ્રી (ગમે તે ગ્રાન્ટ હોય અને પછીથી કરી હોય તો પણ) સૌથી ઉપર જ રહેવી જોઈએ
+          var isOpX = String(x.vtype || '').trim().toLowerCase() === 'opening';
+          var isOpY = String(y.vtype || '').trim().toLowerCase() === 'opening';
+          if (isOpX !== isOpY) {
+            return isOpX ? -1 : 1;
+          }
+
+          // ૨. સરખી તારીખે એક જ ગ્રાન્ટ પ્રકાર હોય ત્યારે Receipt પહેલા, Payment/Return પછી
           var gX = String(x.grant || '').trim().toLowerCase();
           var gY = String(y.grant || '').trim().toLowerCase();
           if (gX && gX === gY) {
@@ -5754,8 +5761,15 @@
           '</tr>';
 
         if (Math.abs(gObj.op) > 0.001) {
+          var ledgerOpDate = '01/04';
+          if (!acc.isAll && selectedFY && selectedFY.indexOf('-') !== -1) {
+            ledgerOpDate = '01/04/' + selectedFY.split('-')[0];
+          } else if (gObj.list && gObj.list.length > 0) {
+            var lFy = getFinancialYear(gObj.list[0].date);
+            if (lFy && lFy.indexOf('-') !== -1) ledgerOpDate = '01/04/' + lFy.split('-')[0];
+          }
           rowsHtml += '<tr style="background:#f8fafc; font-weight:bold;">' +
-            '<td class="text-center num font-bold nowrap">01/04</td><td><strong>ઓપનિંગ સિલક (Opening Balance)</strong></td>' +
+            '<td class="text-center num font-bold nowrap">' + ledgerOpDate + '</td><td><strong>ઓપનિંગ સિલક (Opening Balance)</strong></td>' +
             '<td class="text-center nowrap">Opening</td><td class="text-center num nowrap">-</td>' +
             '<td class="text-right num nowrap">-</td><td class="text-right num font-bold nowrap">' + fmt(gObj.op) + '</td>' +
             '<td class="text-right num font-bold nowrap" style="color:#1e3a8a;">' + fmt(bal) + '</td></tr>';
@@ -6523,7 +6537,14 @@
           var totIn = 0, totOut = 0;
 
           if (acc.openingBalance !== 0) {
-            var opRow = ws.addRow(['-', '01/04', 'ગત વર્ષની શરૂની સિલક', 'Opening', '-', '-', acc.openingBalance, '-', '-', runB]);
+            var opEntryExDate = '01/04';
+            if (!acc.isAll && selectedFY && selectedFY.indexOf('-') !== -1) {
+              opEntryExDate = '01/04/' + selectedFY.split('-')[0];
+            } else if (acc.fyEntries && acc.fyEntries.length > 0) {
+              var eFyEx = getFinancialYear(acc.fyEntries[0].date);
+              if (eFyEx && eFyEx.indexOf('-') !== -1) opEntryExDate = '01/04/' + eFyEx.split('-')[0];
+            }
+            var opRow = ws.addRow(['-', opEntryExDate, 'ગત વર્ષની શરૂની સિલક', 'Opening', '-', '-', acc.openingBalance, '-', '-', runB]);
             styleDataRow(opRow, cols, [false, false, false, false, false, false, true, false, false, true], false);
           }
 
@@ -6638,7 +6659,14 @@
             addTableHead(ws, ['તારીખ', 'વિગત (Particulars)', 'પ્રકાર', 'વાઉચર', 'Debit / ખર્ચ (₹)', 'Credit / મળેલ (₹)', 'સિલક (₹)']);
             var idx = 0;
             if (Math.abs(gObj.op) > 0.001) {
-              styleDataRow(ws.addRow(['01/04', 'ઓપનિંગ સિલક', 'Opening', '-', 0, gObj.op, bal]), cols, [false, false, false, false, true, true, true], (idx++) % 2 === 1);
+              var exLedgerOpDate = '01/04';
+              if (!acc.isAll && selectedFY && selectedFY.indexOf('-') !== -1) {
+                exLedgerOpDate = '01/04/' + selectedFY.split('-')[0];
+              } else if (gObj.list && gObj.list.length > 0) {
+                var exLFy = getFinancialYear(gObj.list[0].date);
+                if (exLFy && exLFy.indexOf('-') !== -1) exLedgerOpDate = '01/04/' + exLFy.split('-')[0];
+              }
+              styleDataRow(ws.addRow([exLedgerOpDate, 'ઓપનિંગ સિલક', 'Opening', '-', 0, gObj.op, bal]), cols, [false, false, false, false, true, true, true], (idx++) % 2 === 1);
             }
             gObj.list.forEach(function(item) {
               var isIn = checkIsInflow(item.vtype), dr = !isIn ? item.amount : 0, cr = isIn ? item.amount : 0;
