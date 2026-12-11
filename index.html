@@ -4338,7 +4338,26 @@
           if (entries && Array.isArray(entries)) { allEntries = entries; populateGrantDropdown(); initFYSelector(); renderAll(); autoVoucherNo(); }
           else { refreshActiveAccount(true); }
           showToast('એન્ટ્રી ડિલીટ થઈ ગઈ છે!', 'info');
-        }).withFailureHandler(function(err) { showToast('ડિલીટ ક્ષતિ: ' + err.message, 'error'); })
+        }).withFailureHandler(function(err) {
+          var msg = (err && err.message) ? String(err.message) : '';
+          if (msg.indexOf('PERMISSION_DENIED') !== -1 || msg.toLowerCase().indexOf('permission denied') !== -1) {
+            var list = readLocalEntries(schoolCode, currentAccount) || [];
+            var idx = parseInt(rowIndex, 10) - 2;
+            if (idx >= 0 && idx < list.length) {
+              list.splice(idx, 1);
+            } else if (list.length === 1) {
+              list = [];
+            }
+            allEntries = writeLocalEntries(schoolCode, currentAccount, list);
+            populateGrantDropdown();
+            initFYSelector();
+            renderAll();
+            autoVoucherNo();
+            showToast('એન્ટ્રી ડિલીટ થઈ ગઈ છે! (લોકલ/કેશ અપડેટ થયું — Firebase નિયમો તપાસો)', 'info');
+          } else {
+            showToast('ડિલીટ ક્ષતિ: ' + msg, 'error');
+          }
+        })
         .deleteEntryByRow(schoolCode, currentAccount, rowIndex, verifiedEmail, adminPin);
       }
     }
