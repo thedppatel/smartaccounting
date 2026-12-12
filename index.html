@@ -375,7 +375,7 @@
     .toast-card.toast-warning { border-left-color: #f59e0b; }
     .toast-card.toast-error { border-left-color: #dc2626; }
 
-    #audit-dossier-container { display: none; }
+    #audit-dossier-container, #smc-print-sheets-container { display: none; }
     .audit-page-cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; border: 3px double #000000; padding: 20mm; page-break-after: always; }
     .audit-page-section { page-break-after: always; }
 
@@ -402,7 +402,8 @@
     @media print {
       * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; box-sizing: border-box !important; }
       html, body { margin: 0 !important; padding: 0 !important; background: #ffffff !important; width: 100% !important; overflow: visible !important; }
-      body.printing-vouchers #app-wrapper, body.printing-dossier #app-wrapper { display: none !important; }
+      body.printing-vouchers #app-wrapper, body.printing-dossier #app-wrapper, body.printing-smc-sheets #app-wrapper { display: none !important; }
+      body.printing-smc-sheets #smc-print-sheets-container { display: block !important; width: 100% !important; }
       body.printing-vouchers #print-voucher-container { display: block !important; width: 100% !important; }
       body.printing-dossier #audit-dossier-container { display: block !important; width: 100% !important; }
       .no-print, .mobile-bottom-bar, #account-verify-modal, #new-school-modal, #edit-school-modal, #drive-folder-picker-modal, #school-expiry-modal, #app-bank-modal, #app-exit-modal, #report-settings-modal, #backup-restore-modal { 
@@ -2281,6 +2282,7 @@
   <div id="toast-container" class="no-print"></div>
   <div id="print-voucher-container"></div>
   <div id="audit-dossier-container"></div>
+  <div id="smc-print-sheets-container"></div>
   
   <!-- 🖥️ પૂરી સ્ક્રીનમાં SMC સભ્યો હાજર/ગેરહાજર પસંદ કરવાનું પોપઅપ -->
   <div id="smc-attendance-fullscreen-modal" class="no-print" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:#ffffff; z-index:100000; flex-direction:column;">
@@ -5462,8 +5464,12 @@
         showToast('આ ટેબ માટે સિંગલ રિપોર્ટ પ્રિન્ટ ઉપલબ્ધ નથી. વાઉચર પ્રિન્ટ બટન વાપરો.', 'warning');
         return;
       }
-      if (currentTab === 'smcbook' && typeof syncSmcPrintSelectionState === 'function') {
-        syncSmcPrintSelectionState();
+      if (currentTab === 'smcbook') {
+        if (typeof syncSmcPrintSelectionState === 'function') syncSmcPrintSelectionState();
+        if (typeof window.printSmcSelectedResolutions === 'function') {
+          window.printSmcSelectedResolutions();
+          return;
+        }
       }
 
       var isLandscape = (currentTab === 'entry' || currentTab === 'multicolumn' || currentTab === 'grantreg' || currentTab === 'expense' || currentTab === 'billreg' || currentTab === 'deadstock');
@@ -9755,6 +9761,80 @@
     }).join('');
   };
 
+  window.printSmcResolutionsByIds = function(idList, opts) {
+    opts = opts || {};
+    var ids = Array.isArray(idList) ? idList.map(function(x) { return String(x); }) : [];
+    var rawList = (typeof loadSmcResolutionsFromStorage === 'function')
+      ? loadSmcResolutionsFromStorage()
+      : (typeof smcResolutions !== 'undefined' ? smcResolutions : []);
+
+    var selectedRes = [];
+    if (ids.length > 0) {
+      var idMap = {};
+      ids.forEach(function(id) { idMap[id] = true; });
+      selectedRes = (rawList || []).filter(function(r) { return !!idMap[String(r.id)]; });
+    } else if (!opts.requireChecked) {
+      selectedRes = (rawList || []).slice();
+    }
+
+    if (selectedRes.length === 0) {
+      if (typeof showToast === 'function') {
+        showToast('કૃપા કરીને પ્રિન્ટ કરવા માટે ટેબલમાંથી ઓછામાં ઓછો ૧ ઠરાવ ટીક (✓) કરો.', 'warning');
+      }
+      return;
+    }
+
+    var sheetsBox = document.getElementById('smc-print-sheets-container');
+    if (!sheetsBox) return;
+
+    var sheetsHtml = (typeof window.buildSmcResolutionSheetsHtml === 'function')
+      ? window.buildSmcResolutionSheetsHtml(selectedRes)
+      : '';
+    if (!sheetsHtml) return;
+
+    if (opts.closeModal && typeof window.closeSmcResolutionModal === 'function') {
+      window.closeSmcResolutionModal();
+    }
+
+    sheetsBox.innerHTML = sheetsHtml;
+
+    var styleTag = document.getElementById('dynamic-print-page-style');
+    if (styleTag) {
+      styleTag.innerHTML = '@page { size: A4 portrait; margin: 5mm 6mm; } @page pagePortrait { size: A4 portrait; margin: 5mm 6mm; }';
+    }
+
+    document.body.classList.remove('printing-vouchers');
+    document.body.classList.remove('printing-dossier');
+    document.body.classList.add('printing-smc-sheets');
+
+    var cleanupPrint = function() {
+      document.body.classList.remove('printing-smc-sheets');
+    };
+    window.onafterprint = cleanupPrint;
+
+    setTimeout(function() {
+      window.print();
+      setTimeout(cleanupPrint, 1200);
+    }, 150);
+  };
+
+  window.printSmcSelectedResolutions = function() {
+    window._selectedSmcPrintIds = window._selectedSmcPrintIds || {};
+    var domChks = document.querySelectorAll('#smc-book-print-area .smc-print-chk:checked');
+    var checkedIds = [];
+    if (domChks && domChks.length > 0) {
+      domChks.forEach(function(chk) {
+        var id = chk.getAttribute('data-smc-id');
+        if (id) checkedIds.push(String(id));
+      });
+    } else {
+      Object.keys(window._selectedSmcPrintIds).forEach(function(k) {
+        if (window._selectedSmcPrintIds[k]) checkedIds.push(String(k));
+      });
+    }
+    window.printSmcResolutionsByIds(checkedIds, { requireChecked: true });
+  };
+
   window.openSmcResolutionModal = function(id) {
     var arr = loadSmcResolutionsFromStorage();
     var item = arr.find(function(x) { return String(x.id) === String(id); });
@@ -9878,11 +9958,7 @@
     bodyBox.innerHTML = buildSingleSmcSheetHtml(item, org, allDefaultMembers);
     if (printBtn) {
       printBtn.onclick = function() {
-        window._selectedSmcPrintIds = {};
-        window._selectedSmcPrintIds[String(item.id)] = true;
-        closeSmcResolutionModal();
-        window._renderSmcBookTable();
-        if (typeof printCurrentReport === 'function') printCurrentReport();
+        window.printSmcResolutionsByIds([String(item.id)], { closeModal: true });
       };
     }
     modal.style.display = 'flex';
