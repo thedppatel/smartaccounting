@@ -6220,7 +6220,7 @@
           if (window._selectedSmcPrintIds[k]) hasAnySmcChecked = true;
         });
       }
-      var includeSmcInDossier = allSmcList && allSmcList.length > 0;
+      var includeSmcInDossier = hasAnySmcChecked;
       if (includeSmcInDossier) {
         if (typeof renderSmcBook === 'function') renderSmcBook();
         views.push('smcbook');
@@ -6234,18 +6234,15 @@
           sec.style.page = isLandscape ? 'pageLandscape' : 'pagePortrait';
           var clone = el.cloneNode(true);
           clone.style.display = 'block';
-          if (vId === 'smcbook' && hasAnySmcChecked) {
-            var keptCount = 0;
-            clone.querySelectorAll('.smc-tharaav-sheet').forEach(function(sh) {
-              var sid = sh.getAttribute('data-smc-id');
-              if (!window._selectedSmcPrintIds || !window._selectedSmcPrintIds[sid]) {
-                sh.remove();
-              } else {
-                sh.classList.remove('smc-print-excluded');
-                keptCount++;
-              }
+          if (vId === 'smcbook') {
+            var printAreaClone = clone.querySelector('#smc-book-print-area');
+            var checkedResList = (allSmcList || []).filter(function(r) {
+              return !!(window._selectedSmcPrintIds && window._selectedSmcPrintIds[String(r.id)]);
             });
-            if (keptCount === 0) return;
+            if (checkedResList.length === 0) return;
+            if (printAreaClone && typeof buildSmcResolutionSheetsHtml === 'function') {
+              printAreaClone.innerHTML = buildSmcResolutionSheetsHtml(checkedResList);
+            }
           }
           clone.querySelectorAll('.table-responsive').forEach(function(trWrap) { trWrap.style.overflow = 'visible'; trWrap.style.width = '100%'; });
           clone.querySelectorAll('.ledger-table').forEach(function(t) { t.style.width = '100%'; t.style.minWidth = '0'; });
@@ -9774,6 +9771,112 @@
     toastSafe('✅ SMC સભ્યોની યાદી સાચવવામાં આવી!', 'success');
   };
 
+    window._selectedSmcPrintIds = window._selectedSmcPrintIds || {};
+
+  function buildSingleSmcSheetHtml(r, org, allDefaultMembers) {
+    var grantLine = r.grantRef ? ('<div>સંબંધિત ગ્રાન્ટ: <span>' + r.grantRef + '</span></div>') : '';
+    var extraAgendasHtml = '';
+    if (Array.isArray(r.extraAgendas) && r.extraAgendas.length > 0) {
+      extraAgendasHtml =
+        '<div style="margin: 8px 0 12px 0; border:1px solid #cbd5e1; border-radius:8px; padding:8px 12px; background:#f8fafc;">' +
+          '<div style="font-size:12px; font-weight:800; color:#0f5c5c; margin-bottom:4px;">વધારાના ગ્રાન્ટ / સભા વિષયો:</div>' +
+          r.extraAgendas.map(function(ag, idx) {
+            return '<div style="font-size:12px; line-height:1.55; margin-bottom:3px;">' +
+              '<strong>' + (idx + 1) + '. ' + (ag.subject || 'વિષય') + ':</strong> ' + (ag.detail || '') +
+            '</div>';
+          }).join('') +
+        '</div>';
+    }
+    var presentList = Array.isArray(r.presentMembers) ? r.presentMembers : allDefaultMembers;
+    var membersTableHtml =
+      '<div style="margin-top: 10px;">' +
+        '<div style="font-size:12px; font-weight:800; color:#1e1b4b; margin-bottom:4px;">સભામાં હાજર SMC સભ્યોની વિગત અને સહી (' + presentList.length + ' સભ્ય હાજર):</div>' +
+        '<table class="smc-members-table">' +
+          '<thead><tr>' +
+            '<th class="text-center num" style="width:40px;">ક્રમ</th>' +
+            '<th>સભ્યશ્રીનું પૂરું નામ</th>' +
+            '<th style="width:170px;">હોદ્દો</th>' +
+            '<th style="width:160px;">સભ્યની સહી</th>' +
+          '</tr></thead><tbody>' +
+          (presentList.length > 0
+            ? presentList.map(function(m, idx) {
+                return '<tr>' +
+                  '<td class="text-center num">' + (idx + 1) + '</td>' +
+                  '<td style="font-weight:600;">' + (m.name || '') + '</td>' +
+                  '<td>' + (m.role || '') + '</td>' +
+                  '<td style="height:26px;"></td>' +
+                '</tr>';
+              }).join('')
+            : '<tr><td colspan="4" class="text-center" style="color:#64748b;">કોઈ સભ્ય હાજર નોંધાયેલ નથી.</td></tr>') +
+          '</tbody></table>' +
+      '</div>';
+
+    return '<div class="smc-tharaav-sheet" data-smc-id="' + String(r.id).replace(/"/g, '&quot;') + '">' +
+      '<div class="smc-tharaav-header">' +
+        '<div style="font-size:16px; font-weight:900; color:#1e1b4b;">' + org + '</div>' +
+        '<div style="font-size:13.5px; font-weight:800; color:#0f172a; margin-top:2px;">શાળા વ્યવસ્થાપન સમિતિ (SMC) — સભા ઠરાવબુક</div>' +
+      '</div>' +
+      '<div class="smc-meta-grid">' +
+        '<div>ઠરાવ નં.: <span class="num" style="color:#881337;">' + r.resNo + '</span></div>' +
+        '<div>સભા તારીખ: <span class="num">' + (r.displayDate || r.date) + '</span></div>' +
+        '<div>સ્થળ: <span>' + (r.place || 'શાળા કાર્યાલય') + '</span></div>' +
+        grantLine +
+      '</div>' +
+      '<div style="font-size:13px; font-weight:800; color:#1e1b4b; margin-bottom:8px; background:#f8fafc; padding:6px 10px; border-left:3.5px solid #0f766e;">' +
+        'વિષય / એજન્ડા: ' + r.subject +
+      '</div>' +
+      extraAgendasHtml +
+      '<div class="smc-body-text">' + r.body + '</div>' +
+      (r.includeMembers !== false ? membersTableHtml : '') +
+      '<div class="rpt-sign-footer" style="margin-top:34px;">' +
+        '<div class="rpt-sign-box"><div class="rpt-sign-line">સભ્ય સચિવ (આચાર્યશ્રી)<br>શાળા વ્યવસ્થાપન સમિતિ</div></div>' +
+        '<div class="rpt-sign-box"><div class="rpt-sign-line">અધ્યક્ષશ્રી<br>શાળા વ્યવસ્થાપન સમિતિ (SMC)</div></div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  window.buildSmcResolutionSheetsHtml = function(resList) {
+    var org = orgNameSafe();
+    var scCode = (typeof schoolCode !== 'undefined') ? schoolCode : '';
+    if (typeof reportHeaderPrefs !== 'undefined' && reportHeaderPrefs.showCode && scCode) org += ' (' + scCode + ')';
+    var allDefaultMembers = getEffectiveSmcMembersList();
+    return (resList || []).map(function(r) {
+      return buildSingleSmcSheetHtml(r, org, allDefaultMembers);
+    }).join('');
+  };
+
+  window.openSmcResolutionModal = function(id) {
+    var arr = loadSmcResolutionsFromStorage();
+    var item = arr.find(function(x) { return String(x.id) === String(id); });
+    if (!item) return;
+    var modal = document.getElementById('smc-view-modal');
+    var bodyBox = document.getElementById('smc-view-modal-body');
+    var printBtn = document.getElementById('smc-view-modal-print-btn');
+    if (!modal || !bodyBox) return;
+
+    var org = orgNameSafe();
+    var scCode = (typeof schoolCode !== 'undefined') ? schoolCode : '';
+    if (typeof reportHeaderPrefs !== 'undefined' && reportHeaderPrefs.showCode && scCode) org += ' (' + scCode + ')';
+    var allDefaultMembers = getEffectiveSmcMembersList();
+
+    bodyBox.innerHTML = buildSingleSmcSheetHtml(item, org, allDefaultMembers);
+    if (printBtn) {
+      printBtn.onclick = function() {
+        window._selectedSmcPrintIds = {};
+        window._selectedSmcPrintIds[String(item.id)] = true;
+        closeSmcResolutionModal();
+        window.renderSmcBook();
+        if (typeof printCurrentReport === 'function') printCurrentReport();
+      };
+    }
+    modal.style.display = 'flex';
+  };
+
+  window.closeSmcResolutionModal = function() {
+    var modal = document.getElementById('smc-view-modal');
+    if (modal) modal.style.display = 'none';
+  };
+
   window.renderSmcBook = function() {
     var area = document.getElementById('smc-book-print-area');
     var cntBadge = document.getElementById('smc-count-badge');
@@ -9800,7 +9903,7 @@
 
     if (filterSel) {
       var prevVal = filterSel.value;
-      filterSel.innerHTML = '<option value="ALL">બધા જ ઠરાવો સાથે પ્રિન્ટ કરો (' + list.length + ')</option>';
+      filterSel.innerHTML = '<option value="ALL">બધા જ ઠરાવો (' + list.length + ')</option>';
       list.forEach(function(r) {
         var opt = document.createElement('option');
         opt.value = r.id;
@@ -9827,131 +9930,80 @@
 
     if (filtered.length === 0) {
       area.innerHTML = '<div style="text-align:center; padding:26px; border:1.5px dashed #cbd5e1; border-radius:14px; color:#64748b; font-weight:600;">હજુ સુધી કોઈ SMC ઠરાવ નોંધાયેલ નથી. ઉપરના ફોર્મમાંથી નવો ઠરાવ લખો અથવા એન્ટ્રી શીટમાંથી કોઈ ખર્ચની સામે 📜 બટન દબાવો.</div>';
+      syncSmcPrintSelectionState();
       return;
     }
 
-    var org = orgNameSafe();
-    var scCode = (typeof schoolCode !== 'undefined') ? schoolCode : '';
-    if (typeof reportHeaderPrefs !== 'undefined' && reportHeaderPrefs.showCode && scCode) org += ' (' + scCode + ')';
-    var allDefaultMembers = getEffectiveSmcMembersList();
+    var rowsHtml = filtered.map(function(r, idx) {
+      var safeId = String(r.id).split("'").join("\'");
+      var isChecked = !!(window._selectedSmcPrintIds && window._selectedSmcPrintIds[String(r.id)]);
+      var rowBg = isChecked ? 'background:#fff1f2 !important;' : '';
+      var extraCount = Array.isArray(r.extraAgendas) ? r.extraAgendas.length : 0;
+      var extraTag = extraCount > 0
+        ? '<span class="batch-badge" style="background:#ccfbf1; color:#0f5c5c; border-color:#5eead4;">+' + extraCount + ' વિષય</span>'
+        : '';
+      var grantTag = r.grantRef
+        ? '<div style="font-size:11px; color:#475569; margin-top:2px;">ગ્રાન્ટ: <strong>' + r.grantRef + '</strong></div>'
+        : '';
 
-    area.innerHTML = filtered.map(function(r) {
-      var grantLine = r.grantRef ? ('<div>સંબંધિત ગ્રાન્ટ: <span>' + r.grantRef + '</span></div>') : '';
-
-      var extraAgendasHtml = '';
-      if (Array.isArray(r.extraAgendas) && r.extraAgendas.length > 0) {
-        extraAgendasHtml =
-          '<div style="margin: 8px 0 12px 0; border:1px solid #cbd5e1; border-radius:8px; padding:8px 12px; background:#f8fafc;">' +
-            '<div style="font-size:12px; font-weight:800; color:#0f5c5c; margin-bottom:4px;">વધારાના ગ્રાન્ટ / સભા વિષયો:</div>' +
-            r.extraAgendas.map(function(ag, idx) {
-              return '<div style="font-size:12px; line-height:1.55; margin-bottom:3px;">' +
-                '<strong>' + (idx + 1) + '. ' + (ag.subject || 'વિષય') + ':</strong> ' + (ag.detail || '') +
-              '</div>';
-            }).join('') +
-          '</div>';
-      }
-
-      var presentList = Array.isArray(r.presentMembers) ? r.presentMembers : allDefaultMembers;
-
-      var membersTableHtml =
-        '<div style="margin-top: 10px;">' +
-          '<div style="font-size:12px; font-weight:800; color:#1e1b4b; margin-bottom:4px;">સભામાં હાજર SMC સભ્યોની વિગત અને સહી (' + presentList.length + ' સભ્ય હાજર):</div>' +
-          '<table class="smc-members-table">' +
-            '<thead><tr>' +
-              '<th class="text-center num" style="width:40px;">ક્રમ</th>' +
-              '<th>સભ્યશ્રીનું પૂરું નામ</th>' +
-              '<th style="width:170px;">હોદ્દો</th>' +
-              '<th style="width:160px;">સભ્યની સહી</th>' +
-            '</tr></thead><tbody>' +
-            (presentList.length > 0
-              ? presentList.map(function(m, idx) {
-                  return '<tr>' +
-                    '<td class="text-center num">' + (idx + 1) + '</td>' +
-                    '<td style="font-weight:600;">' + (m.name || '') + '</td>' +
-                    '<td>' + (m.role || '') + '</td>' +
-                    '<td style="height:26px;"></td>' +
-                  '</tr>';
-                }).join('')
-              : '<tr><td colspan="4" class="text-center" style="color:#64748b;">કોઈ સભ્ય હાજર નોંધાયેલ નથી.</td></tr>') +
-            '</tbody></table>' +
-        '</div>';
-
-      var safeId = String(r.id).split("'").join("\\'");
-      var isChecked = (window._selectedSmcPrintIds && window._selectedSmcPrintIds[String(r.id)]) ? ' checked' : '';
-      var borderHighlight = (window._selectedSmcPrintIds && window._selectedSmcPrintIds[String(r.id)]) ? ' border-color:#e11d48; box-shadow:0 0 0 2px rgba(225,29,72,0.18);' : '';
-
-      return '<div class="smc-tharaav-sheet" data-smc-id="' + String(r.id).replace(/"/g, '&quot;') + '" style="' + borderHighlight + '">' +
-        '<div class="no-print" style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; background:#fff1f2; border:1px solid #fecdd3; padding:6px 10px; border-radius:10px;">' +
-          '<label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; font-size:12.5px; font-weight:800; color:#881337; margin:0;">' +
-            '<input type="checkbox" class="smc-print-chk" data-smc-id="' + String(r.id).replace(/"/g, '&quot;') + '"' + isChecked + ' onchange="handleSmcPrintCheckboxChange(this)" style="transform:scale(1.3); accent-color:#e11d48; cursor:pointer;">' +
-            '<span>પ્રિન્ટ / PDF અને ઓડિટ બુકલેટ માટે પસંદ કરો (ઠરાવ નં. ' + r.resNo + ')</span>' +
-          '</label>' +
-          '<div style="display:flex; gap:6px;">' +
-            '<button type="button" onclick="editSmcResolution(\'' + safeId + '\')" class="btn-tbl-action btn-tbl-edit" title="ઠરાવ સુધારો"><i class="fa-solid fa-pen-to-square"></i></button>' +
-            '<button type="button" onclick="deleteSmcResolution(\'' + safeId + '\')" class="btn-tbl-action btn-tbl-del" title="ઠરાવ કાઢી નાખો"><i class="fa-solid fa-trash-can"></i></button>' +
+      return '<tr style="' + rowBg + '">' +
+        '<td class="text-center nowrap">' +
+          '<input type="checkbox" class="smc-print-chk" data-smc-id="' + String(r.id).replace(/"/g, '&quot;') + '"' + (isChecked ? ' checked' : '') + ' onchange="handleSmcPrintCheckboxChange(this)" style="transform:scale(1.25); accent-color:#e11d48; cursor:pointer;" title="ઓડિટ બુકલેટ માટે ટીક કરો">' +
+        '</td>' +
+        '<td class="text-center num font-bold nowrap" style="color:#881337;">' + (r.resNo || (idx + 1)) + '</td>' +
+        '<td class="text-center num font-bold nowrap">' + (r.displayDate || r.date || '-') + '</td>' +
+        '<td>' +
+          '<div style="font-weight:800; color:#0f172a; line-height:1.4;">' + (r.subject || '-') + ' ' + extraTag + '</div>' +
+          grantTag +
+        '</td>' +
+        '<td class="text-center nowrap">' +
+          '<div style="display:inline-flex; align-items:center; gap:5px;">' +
+            '<button type="button" onclick="openSmcResolutionModal('' + safeId + '')" style="background:#f0fdfa; color:#0f5c5c; border:1px solid #5eead4; padding:4px 10px; border-radius:7px; font-size:11.5px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:4px;" title="ઠરાવ ખોલો"><i class="fa-solid fa-folder-open"></i> ઓપન</button>' +
+            '<button type="button" onclick="editSmcResolution('' + safeId + '')" class="btn-tbl-action btn-tbl-edit" title="ઠરાવ સુધારો"><i class="fa-solid fa-pen-to-square"></i></button>' +
+            '<button type="button" onclick="deleteSmcResolution('' + safeId + '')" class="btn-tbl-action btn-tbl-del" title="ઠરાવ કાઢી નાખો"><i class="fa-solid fa-trash-can"></i></button>' +
           '</div>' +
-        '</div>' +
-        '<div class="smc-tharaav-header">' +
-          '<div style="font-size:16px; font-weight:900; color:#1e1b4b;">' + org + '</div>' +
-          '<div style="font-size:13.5px; font-weight:800; color:#0f172a; margin-top:2px;">શાળા વ્યવસ્થાપન સમિતિ (SMC) — સભા ઠરાવબુક</div>' +
-        '</div>' +
-        '<div class="smc-meta-grid">' +
-          '<div>ઠરાવ નં.: <span class="num" style="color:#881337;">' + r.resNo + '</span></div>' +
-          '<div>સભા તારીખ: <span class="num">' + (r.displayDate || r.date) + '</span></div>' +
-          '<div>સ્થળ: <span>' + (r.place || 'શાળા કાર્યાલય') + '</span></div>' +
-          grantLine +
-        '</div>' +
-        '<div style="font-size:13px; font-weight:800; color:#1e1b4b; margin-bottom:8px; background:#f8fafc; padding:6px 10px; border-left:3.5px solid #0f766e;">' +
-          'વિષય / એજન્ડા: ' + r.subject +
-        '</div>' +
-        extraAgendasHtml +
-        '<div class="smc-body-text">' + r.body + '</div>' +
-        (r.includeMembers !== false ? membersTableHtml : '') +
-        '<div class="rpt-sign-footer" style="margin-top:34px;">' +
-          '<div class="rpt-sign-box"><div class="rpt-sign-line">સભ્ય સચિવ (આચાર્યશ્રી)<br>શાળા વ્યવસ્થાપન સમિતિ</div></div>' +
-          '<div class="rpt-sign-box"><div class="rpt-sign-line">અધ્યક્ષશ્રી<br>શાળા વ્યવસ્થાપન સમિતિ (SMC)</div></div>' +
-        '</div>' +
-      '</div>';
+        '</td>' +
+      '</tr>';
     }).join('');
+
+    area.innerHTML =
+      '<div class="table-responsive" style="margin-top:0;">' +
+        '<table class="ledger-table" style="min-width:680px;">' +
+          '<thead>' +
+            '<tr>' +
+              '<th class="text-center nowrap" style="width:55px;">ટીક</th>' +
+              '<th class="text-center num nowrap" style="width:95px;">ઠરાવ નં.</th>' +
+              '<th class="text-center nowrap" style="width:105px;">તારીખ</th>' +
+              '<th>એજન્ડા / વિષય</th>' +
+              '<th class="text-center nowrap" style="width:165px;">એક્શન</th>' +
+            '</tr>' +
+          '</thead>' +
+          '<tbody>' + rowsHtml + '</tbody>' +
+        '</table>' +
+      '</div>';
+
     syncSmcPrintSelectionState();
   };
 
-  window._selectedSmcPrintIds = window._selectedSmcPrintIds || {};
-
   window.syncSmcPrintSelectionState = function() {
-    var sheets = document.querySelectorAll('#smc-book-print-area .smc-tharaav-sheet');
+    window._selectedSmcPrintIds = window._selectedSmcPrintIds || {};
+    var chks = document.querySelectorAll('#smc-book-print-area .smc-print-chk');
     var checkedCount = 0;
-    sheets.forEach(function(sh) {
-      var chk = sh.querySelector('.smc-print-chk');
-      var id = sh.getAttribute('data-smc-id');
-      if (chk && chk.checked) {
+    chks.forEach(function(chk) {
+      var id = chk.getAttribute('data-smc-id');
+      var tr = chk.closest('tr');
+      if (chk.checked) {
         checkedCount++;
         if (id) window._selectedSmcPrintIds[id] = true;
-        sh.style.borderColor = '#e11d48';
-        sh.style.boxShadow = '0 0 0 2px rgba(225,29,72,0.18)';
+        if (tr) tr.style.background = '#fff1f2';
       } else {
         if (id) delete window._selectedSmcPrintIds[id];
-        sh.style.borderColor = '#000000';
-        sh.style.boxShadow = 'none';
+        if (tr) tr.style.background = '';
       }
     });
 
     var cntEl = document.getElementById('smc-selected-count');
     if (cntEl) cntEl.innerText = checkedCount;
-
-    var lastPrinted = null;
-    sheets.forEach(function(sh) {
-      sh.classList.remove('smc-print-excluded', 'smc-last-printed');
-      var chk = sh.querySelector('.smc-print-chk');
-      if (checkedCount > 0 && (!chk || !chk.checked)) {
-        sh.classList.add('smc-print-excluded');
-      } else {
-        lastPrinted = sh;
-      }
-    });
-    if (lastPrinted) {
-      lastPrinted.classList.add('smc-last-printed');
-    }
   };
 
   window.handleSmcPrintCheckboxChange = function() {
@@ -9984,5 +10036,23 @@
   }
 })();
 </script>
+  <!-- 📜 સેવ કરેલ SMC ઠરાવ ખોલીને જોવાનું પોપ-અપ -->
+  <div id="smc-view-modal" class="no-print" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(15,23,42,0.85); backdrop-filter:blur(6px); z-index:100002; align-items:center; justify-content:center; padding:16px;">
+    <div style="background:#ffffff; border-radius:20px; padding:20px; max-width:780px; width:100%; box-shadow:0 25px 50px -12px rgba(0,0,0,0.5); border-top:6px solid #0f766e; max-height:92vh; display:flex; flex-direction:column;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; border-bottom:1.5px solid #e2e8f0; padding-bottom:10px; margin-bottom:12px;">
+        <h3 style="font-size:16px; font-weight:800; color:#0f5c5c; display:flex; align-items:center; gap:8px;">
+          <i class="fa-solid fa-scroll" style="color:#e11d48;"></i> SMC ઠરાવ વિગત
+        </h3>
+        <div style="display:flex; gap:8px;">
+          <button type="button" id="smc-view-modal-print-btn" class="btn-act btn-print" style="height:32px !important; min-height:32px !important; max-height:32px !important; padding:0 12px; font-size:12px;">
+            <i class="fa-solid fa-print"></i> <span>પ્રિન્ટ</span>
+          </button>
+          <button type="button" onclick="closeSmcResolutionModal()" style="background:#f1f5f9; border:none; width:32px; height:32px; border-radius:8px; cursor:pointer; font-weight:bold;">✕</button>
+        </div>
+      </div>
+      <div id="smc-view-modal-body" style="overflow-y:auto; flex:1; padding-right:4px;"></div>
+    </div>
+  </div>
+
 </body>
 </html>
