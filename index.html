@@ -546,10 +546,20 @@
       height: 32px !important;
     }
 
+    #btn-header-logout {
+      background: #fee2e2 !important;
+      color: #991b1b !important;
+      border: 1.5px solid #fca5a5 !important;
+      border-radius: 50px !important;
+      padding: 6px 15px !important;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15) !important;
+    }
+
     .user-verify-chip:hover,
     #btn-header-bank:hover,
     #btn-header-backup:hover,
-    #btn-header-refresh:hover {
+    #btn-header-refresh:hover,
+    #btn-header-logout:hover {
       transform: translateY(-2px) !important;
       filter: brightness(1.04);
       box-shadow: 0 5px 14px rgba(0, 0, 0, 0.22) !important;
@@ -1025,6 +1035,10 @@
 
         <button type="button" id="btn-header-refresh" onclick="refreshActiveAccount(false)" class="btn-header-action">
           <i class="fa-solid fa-arrows-rotate"></i> <span>રિફ્રેશ</span>
+        </button>
+
+        <button type="button" id="btn-header-logout" onclick="logoutAccount()" class="btn-header-action" title="એકાઉન્ટમાંથી લોગ આઉટ થાઓ">
+          <i class="fa-solid fa-right-from-bracket"></i> <span>લોગ આઉટ</span>
         </button>
       </div>
     </header>
@@ -2790,6 +2804,33 @@
         splash.style.opacity = '0';
         setTimeout(function() { if (splash && splash.parentNode) splash.parentNode.removeChild(splash); }, 220);
       }
+    }
+
+    function logoutAccount() {
+      if (!confirm('શું તમે એકાઉન્ટમાંથી લોગ આઉટ થવા માંગો છો?')) return;
+      try {
+        if (typeof detachRealtimeFirebaseListener === 'function') detachRealtimeFirebaseListener();
+      } catch (e) {}
+      verifiedEmail = '';
+      adminPin = '';
+      isAdmin = false;
+      try {
+        localStorage.removeItem('LAST_VERIFIED_EMAIL');
+        localStorage.removeItem('VERIFIED_APP_EMAIL_' + schoolCode);
+        localStorage.removeItem('VERIFIED_APP_PIN_' + schoolCode);
+      } catch (e) {}
+
+      var appWrap = document.getElementById('app-wrapper');
+      if (appWrap) appWrap.style.display = 'none';
+
+      var modal = document.getElementById('account-verify-modal');
+      var emailInput = document.getElementById('v-input-email');
+      var pinInput = document.getElementById('v-input-pin');
+      if (emailInput) emailInput.value = '';
+      if (pinInput) pinInput.value = '';
+      if (modal) modal.style.display = 'flex';
+
+      showToast('તમે સફળતાપૂર્વક લોગ આઉટ થઈ ગયા છો.', 'info');
     }
 
     function submitAccountVerification() {
@@ -6155,6 +6196,7 @@
 
       var cover = document.createElement('div');
       cover.className = 'audit-page-cover is-portrait-page';
+      cover.style.page = 'pagePortrait';
       cover.innerHTML = 
         logoHtml +
         '<h1 style="font-size:26px; font-weight:900; color:#1e1b4b; margin-bottom:10px; letter-spacing:0.5px;">ગ્રાન્ટ હિસાબી ઓડિટ ફાઇલ / બુકલેટ</h1>' +
@@ -6189,6 +6231,7 @@
           var isLandscape = (vId === 'multicolumn' || vId === 'grantreg' || vId === 'expense' || vId === 'billreg' || vId === 'deadstock');
           var sec = document.createElement('div');
           sec.className = 'audit-page-section ' + (isLandscape ? 'is-landscape-page' : 'is-portrait-page');
+          sec.style.page = isLandscape ? 'pageLandscape' : 'pagePortrait';
           var clone = el.cloneNode(true);
           clone.style.display = 'block';
           if (vId === 'smcbook' && hasAnySmcChecked) {
@@ -6214,6 +6257,7 @@
       if (selectedVouchers.length > 0) {
         var vSec = document.createElement('div');
         vSec.className = 'audit-page-section is-portrait-page';
+        vSec.style.page = 'pagePortrait';
         var pos1 = document.querySelector('input[name="vpos1"]:checked') ? document.querySelector('input[name="vpos1"]:checked').value : 'top';
         var pos2 = document.querySelector('input[name="vpos2"]:checked') ? document.querySelector('input[name="vpos2"]:checked').value : 'top-center';
         renderVoucherPagesIntoElement(vSec, null, selectedVouchers, pos1, pos2);
