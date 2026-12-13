@@ -2863,8 +2863,10 @@
         }
       }, 10000);
 
-      google.script.run
-        .withSuccessHandler(function(res) {
+      (isDemoMode && typeof demoStateStore !== 'undefined' && demoStateStore && typeof handleDemoBackendCall === 'function'
+        ? handleDemoBackendCall('verifyAndLoginSchool', ['', enteredEmail, enteredPin])
+        : FirebaseBackend.verifyAndLoginSchool('', enteredEmail, enteredPin))
+        .then(function(res) {
           if (res && res.success) {
             // સર્વર પરથી મેચ થયેલી ચોક્કસ શાળાનો કોડ સેટ કરવો
             schoolCode = res.schoolCode;
@@ -2879,8 +2881,10 @@
             localStorage.setItem('VERIFIED_APP_PIN_' + schoolCode, adminPin);
 
             // તે ચોક્કસ શાળાનો તાજો ડેટા લોડ કરવો
-            google.script.run
-              .withSuccessHandler(function(data) {
+            (isDemoMode && typeof demoStateStore !== 'undefined' && demoStateStore && typeof handleDemoBackendCall === 'function'
+              ? handleDemoBackendCall('getAppAccountsAndData', [schoolCode, '', isAdmin])
+              : FirebaseBackend.getAppAccountsAndData(schoolCode, '', isAdmin))
+              .then(function(data) {
                 clearTimeout(loginWatchdog);
                 btn.innerHTML = '<i class="fa-solid fa-circle-check"></i> લૉગિન કરો';
                 btn.disabled = false;
@@ -2920,21 +2924,19 @@
                 autoVoucherNo();
                 showToast('✅ સ્વાગત છે! ' + schoolName + ' નો હિસાબ લોડ થઈ ગયો છે.', 'success');
               })
-              .withFailureHandler(function(err) {
+              .catch(function(err) {
                 btn.innerHTML = '<i class="fa-solid fa-circle-check"></i> લૉગિન કરો';
                 btn.disabled = false;
                 alert('ડેટા લોડ ક્ષતિ: ' + err.message);
-              })
-              .getAppAccountsAndData(schoolCode, '', isAdmin);
+              });
           }
         })
-        .withFailureHandler(function(err) {
+        .catch(function(err) {
           clearTimeout(loginWatchdog);
           btn.innerHTML = '<i class="fa-solid fa-circle-check"></i> લૉગિન કરો';
           btn.disabled = false;
           alert(err.message);
-        })
-        .verifyAndLoginSchool('', enteredEmail, enteredPin);
+        });
     }
 
     function updateUserHeaderUI() {
@@ -2992,17 +2994,18 @@
       var tbody = document.getElementById('tbody-admin-schools');
       if (!tbody) return;
 
-      google.script.run
-        .withSuccessHandler(function(res) {
+      (isDemoMode && typeof demoStateStore !== 'undefined' && demoStateStore && typeof handleDemoBackendCall === 'function'
+        ? handleDemoBackendCall('getMasterSchoolsList', [verifiedEmail, adminPin])
+        : FirebaseBackend.getMasterSchoolsList(verifiedEmail, adminPin))
+        .then(function(res) {
           if (res && res.success && res.schools) {
             cachedMasterSchools = res.schools;
             renderAdminSchoolsRows(res.schools);
           }
         })
-        .withFailureHandler(function(err) {
+        .catch(function(err) {
           tbody.innerHTML = '<tr><td colspan="12" class="text-center" style="color:#dc2626; padding:16px;">ક્ષતિ: ' + err.message + '</td></tr>';
-        })
-        .getMasterSchoolsList(verifiedEmail, adminPin);
+        });
     }
 
     function renderAdminSchoolsRows(list) {
@@ -3095,13 +3098,14 @@
     }
 
     function toggleSchoolActiveAdmin(targetCode, enable) {
-      google.script.run
-        .withSuccessHandler(function(res) {
+      (isDemoMode && typeof demoStateStore !== 'undefined' && demoStateStore && typeof handleDemoBackendCall === 'function'
+        ? handleDemoBackendCall('setEntryStatus', [enable, targetCode, verifiedEmail, adminPin])
+        : FirebaseBackend.setEntryStatus(enable, targetCode, verifiedEmail, adminPin))
+        .then(function(res) {
           showToast('શાળાની સ્થિતિ બદલાઈ ગઈ: ' + (enable ? 'Active' : 'Suspended'), 'success');
           loadAdminSchoolsTable();
         })
-        .withFailureHandler(function(err) { showToast('ક્ષતિ: ' + err.message, 'error'); })
-        .setEntryStatus(enable, targetCode, verifiedEmail, adminPin);
+        .catch(function(err) { showToast('ક્ષતિ: ' + err.message, 'error'); });
     }
 
     function openEditSchoolModal(code) {
@@ -3143,8 +3147,10 @@
       };
       var btn = document.getElementById('btn-es-save');
       btn.disabled = true; btn.innerText = 'સાચવે છે...';
-      google.script.run
-        .withSuccessHandler(function() {
+      (isDemoMode && typeof demoStateStore !== 'undefined' && demoStateStore && typeof handleDemoBackendCall === 'function'
+        ? handleDemoBackendCall('updateSchoolMasterDetails', [payload])
+        : FirebaseBackend.updateSchoolMasterDetails(payload))
+        .then(function() {
           btn.disabled = false; btn.innerText = 'સુધારો સાચવો';
           closeEditSchoolModal();
           showToast('✅ શાળાની વિગત, PIN અને મંજૂર ખાતાઓ સુધારાઈ ગયા!', 'success');
@@ -3162,22 +3168,22 @@
           }
           loadAdminSchoolsTable();
         })
-        .withFailureHandler(function(err) {
+        .catch(function(err) {
           btn.disabled = false; btn.innerText = 'સુધારો સાચવો';
           showToast('ક્ષતિ: ' + err.message, 'error');
-        })
-        .updateSchoolMasterDetails(payload);
+        });
     }
 
     function deleteSchoolAdmin(code, name) {
       if (!confirm('શું તમે ખરેખર "' + name + '" (' + code + ') ને માસ્ટર શીટમાંથી કાઢી નાખવા માંગો છો?')) return;
-      google.script.run
-        .withSuccessHandler(function() {
+      (isDemoMode && typeof demoStateStore !== 'undefined' && demoStateStore && typeof handleDemoBackendCall === 'function'
+        ? handleDemoBackendCall('deleteSchoolMasterRecord', [code, verifiedEmail, adminPin])
+        : FirebaseBackend.deleteSchoolMasterRecord(code, verifiedEmail, adminPin))
+        .then(function() {
           showToast('શાળા માસ્ટર શીટમાંથી દૂર થઈ ગઈ.', 'info');
           loadAdminSchoolsTable();
         })
-        .withFailureHandler(function(err) { showToast('ક્ષતિ: ' + err.message, 'error'); })
-        .deleteSchoolMasterRecord(code, verifiedEmail, adminPin);
+        .catch(function(err) { showToast('ક્ષતિ: ' + err.message, 'error'); });
     }
 
     // ====================================================================
@@ -3224,20 +3230,21 @@
       btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> સાચવે છે...';
       btn.disabled = true;
 
-      google.script.run
-        .withSuccessHandler(function(res) {
+      (isDemoMode && typeof demoStateStore !== 'undefined' && demoStateStore && typeof handleDemoBackendCall === 'function'
+        ? handleDemoBackendCall('saveBankConfigBySchool', [schoolCode, bankConfigGlobal, verifiedEmail])
+        : FirebaseBackend.saveBankConfigBySchool(schoolCode, bankConfigGlobal, verifiedEmail))
+        .then(function(res) {
           btn.innerHTML = origHtml;
           btn.disabled = false;
           closeAppBankModal();
           showToast('✅ બેંક વિગતો સફળતાપૂર્વક સાચવવામાં આવી!', 'success');
           updateAllReportHeaders();
         })
-        .withFailureHandler(function(err) {
+        .catch(function(err) {
           btn.innerHTML = origHtml;
           btn.disabled = false;
           showToast('ક્ષતિ: ' + err.message, 'error');
-        })
-        .saveBankConfigBySchool(schoolCode, bankConfigGlobal, verifiedEmail);
+        });
     }
 
     // ====================================================================
@@ -3304,13 +3311,14 @@
     // ====================================================================
     async function exportMasterSchoolsExcel() {
       var listToExport = (cachedMasterSchools && cachedMasterSchools.length > 0) ? cachedMasterSchools : [];
-      if (listToExport.length === 0 && typeof google !== 'undefined' && google.script && google.script.run && isAdmin) {
+      if (listToExport.length === 0 && typeof FirebaseBackend !== 'undefined' && isAdmin) {
         try {
           listToExport = await new Promise(function(resolve, reject) {
-            google.script.run
-              .withSuccessHandler(function(res) { resolve((res && res.schools) ? res.schools : []); })
-              .withFailureHandler(function() { resolve([]); })
-              .getMasterSchoolsList(verifiedEmail, adminPin);
+            (isDemoMode && typeof demoStateStore !== 'undefined' && demoStateStore && typeof handleDemoBackendCall === 'function'
+              ? handleDemoBackendCall('getMasterSchoolsList', [verifiedEmail, adminPin])
+              : FirebaseBackend.getMasterSchoolsList(verifiedEmail, adminPin))
+              .then(function(res) { resolve((res && res.schools) ? res.schools : []); })
+              .catch(function() { resolve([]); });
           });
           cachedMasterSchools = listToExport;
         } catch (e) {}
@@ -3489,8 +3497,10 @@
       if (modal) modal.style.display = 'flex';
 
       sel.innerHTML = '<option value="">શાળાઓ લોડ થાય છે...</option>';
-      google.script.run
-        .withSuccessHandler(function(res) {
+      (isDemoMode && typeof demoStateStore !== 'undefined' && demoStateStore && typeof handleDemoBackendCall === 'function'
+        ? handleDemoBackendCall('getMasterSchoolsList', [verifiedEmail, adminPin])
+        : FirebaseBackend.getMasterSchoolsList(verifiedEmail, adminPin))
+        .then(function(res) {
           if (res && res.success && res.schools) {
             cachedMasterSchools = res.schools;
             sel.innerHTML = '';
@@ -3513,10 +3523,9 @@
             }
           }
         })
-        .withFailureHandler(function(err) {
+        .catch(function(err) {
           sel.innerHTML = '<option value="">ભૂલ આવી</option>';
-        })
-        .getMasterSchoolsList(verifiedEmail, adminPin);
+        });
     }
 
     function closeSchoolExpiryModal() {
@@ -3551,8 +3560,10 @@
       btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> સાચવે છે...';
       btn.disabled = true;
 
-      google.script.run
-        .withSuccessHandler(function(res) {
+      (isDemoMode && typeof demoStateStore !== 'undefined' && demoStateStore && typeof handleDemoBackendCall === 'function'
+        ? handleDemoBackendCall('updateSchoolExpiryDate', [targetCode, newDate, verifiedEmail, adminPin])
+        : FirebaseBackend.updateSchoolExpiryDate(targetCode, newDate, verifiedEmail, adminPin))
+        .then(function(res) {
           btn.innerHTML = origHtml; btn.disabled = false;
           closeSchoolExpiryModal();
           showToast('✅ શાળા (' + res.schoolName + ') માટે એક્સપાયરી તારીખ તા. ' + res.newExpiry + ' થઈ ગઈ!', 'success');
@@ -3566,11 +3577,10 @@
             refreshActiveAccount(true);
           }
         })
-        .withFailureHandler(function(err) {
+        .catch(function(err) {
           btn.innerHTML = origHtml; btn.disabled = false;
           showToast('ક્ષતિ: ' + err.message, 'error');
-        })
-        .updateSchoolExpiryDate(targetCode, newDate, verifiedEmail, adminPin);
+        });
     }
 
     function openNewSchoolModal() {
@@ -3662,8 +3672,10 @@
       btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> ઉમેરાય છે...';
       btn.disabled = true;
 
-      google.script.run
-        .withSuccessHandler(function(res) {
+      (isDemoMode && typeof demoStateStore !== 'undefined' && demoStateStore && typeof handleDemoBackendCall === 'function'
+        ? handleDemoBackendCall('createAndRegisterNewSchool', [schoolData])
+        : FirebaseBackend.createAndRegisterNewSchool(schoolData))
+        .then(function(res) {
           btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> શાળા ઉમેરો અને લિંક બનાવો';
           btn.disabled = false;
           if (res && res.success) {
@@ -3677,12 +3689,11 @@
             loadAdminSchoolsTable();
           }
         })
-        .withFailureHandler(function(err) {
+        .catch(function(err) {
           btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> શાળા ઉમેરો અને લિંક બનાવો';
           btn.disabled = false;
           showToast('ક્ષતિ: ' + err.message, 'error');
-        })
-        .createAndRegisterNewSchool(schoolData);
+        });
     }
     // ====================================================================
     // ૫. સામાન્ય યુટિલિટીઝ અને નેવિગેશન
@@ -4278,7 +4289,10 @@
           resetSaveButton(btn); showToast('પ્રતિસાદમાં વિલંબ. ફરી પ્રયાસ કરો.', 'warning');
         }, 12000);
 
-        google.script.run.withSuccessHandler(function(res) {
+        (isDemoMode && typeof demoStateStore !== 'undefined' && demoStateStore && typeof handleDemoBackendCall === 'function'
+          ? handleDemoBackendCall('bulkAddEntries', [schoolCode, currentAccount, parsedSplitList, verifiedEmail, adminPin])
+          : FirebaseBackend.bulkAddEntries(schoolCode, currentAccount, parsedSplitList, verifiedEmail, adminPin))
+          .then(function(res) {
           resetSaveButton(btn);
           if (res && res.success) {
             allEntries = res.entries || [];
@@ -4291,9 +4305,10 @@
           } else {
             showToast('ક્ષતિ: ' + (res.message || 'અજ્ઞાત ક્ષતિ'), 'error');
           }
-        }).withFailureHandler(function(err) {
+        })
+          .catch(function(err) {
           resetSaveButton(btn); showToast('ક્ષતિ: ' + err.message, 'error');
-        }).bulkAddEntries(schoolCode, currentAccount, parsedSplitList, verifiedEmail, adminPin);
+        });
 
         return;
       }
@@ -4348,16 +4363,23 @@
       };
 
       if (isEdit) {
-        google.script.run.withSuccessHandler(function(entries) {
+        (isDemoMode && typeof demoStateStore !== 'undefined' && demoStateStore && typeof handleDemoBackendCall === 'function'
+          ? handleDemoBackendCall('updateEntry', [formData])
+          : FirebaseBackend.updateEntry(formData))
+          .then(function(entries) {
           resetSaveButton(btn); cancelEdit();
           if (entries && Array.isArray(entries)) { allEntries = entries; populateGrantDropdown(); initFYSelector(); renderAll(); autoVoucherNo(); }
           else { refreshActiveAccount(true); }
           showToast('એન્ટ્રી સફળતાપૂર્વક સુધારી લેવાઈ છે!', 'success');
-        }).withFailureHandler(function(err) {
+        })
+          .catch(function(err) {
           resetSaveButton(btn); showToast('ક્ષતિ: ' + err.message, 'error');
-        }).updateEntry(formData);
+        });
       } else {
-        google.script.run.withSuccessHandler(function(entries) {
+        (isDemoMode && typeof demoStateStore !== 'undefined' && demoStateStore && typeof handleDemoBackendCall === 'function'
+          ? handleDemoBackendCall('addNewEntry', [formData])
+          : FirebaseBackend.addNewEntry(formData))
+          .then(function(entries) {
           resetSaveButton(btn);
           document.getElementById('f-amount').value = ''; updateLiveGujaratiWords(0);
           document.getElementById('f-purpose').value = ''; document.getElementById('f-remarks').value = '';
@@ -4366,9 +4388,10 @@
           if (entries && Array.isArray(entries)) { allEntries = entries; populateGrantDropdown(); initFYSelector(); renderAll(); autoVoucherNo(); }
           else { refreshActiveAccount(true); }
           showToast('નવી એન્ટ્રી સફળતાપૂર્વક સાચવવામાં આવી!', 'success');
-        }).withFailureHandler(function(err) {
+        })
+          .catch(function(err) {
           resetSaveButton(btn); showToast('ક્ષતિ: ' + err.message, 'error');
-        }).addNewEntry(formData);
+        });
       }
     }
 
@@ -4377,11 +4400,15 @@
       if (isSuspendedOrExpired && !isAdmin) { showToast('સબસ્ક્રિપ્શન સમાપ્ત થયેલ હોવાથી ડિલીટ કરી શકાશે નહીં.', 'warning'); return; }
       if (confirm('શું તમે આ એન્ટ્રી ડિલીટ કરવા માંગો છો?')) {
         if (editingRowIndex === rowIndex) cancelEdit();
-        google.script.run.withSuccessHandler(function(entries) {
+        (isDemoMode && typeof demoStateStore !== 'undefined' && demoStateStore && typeof handleDemoBackendCall === 'function'
+          ? handleDemoBackendCall('deleteEntryByRow', [schoolCode, currentAccount, rowIndex, verifiedEmail, adminPin])
+          : FirebaseBackend.deleteEntryByRow(schoolCode, currentAccount, rowIndex, verifiedEmail, adminPin))
+          .then(function(entries) {
           if (entries && Array.isArray(entries)) { allEntries = entries; populateGrantDropdown(); initFYSelector(); renderAll(); autoVoucherNo(); }
           else { refreshActiveAccount(true); }
           showToast('એન્ટ્રી ડિલીટ થઈ ગઈ છે!', 'info');
-        }).withFailureHandler(function(err) {
+        })
+          .catch(function(err) {
           var msg = (err && err.message) ? String(err.message) : '';
           if (msg.indexOf('PERMISSION_DENIED') !== -1 || msg.toLowerCase().indexOf('permission denied') !== -1) {
             var list = readLocalEntries(schoolCode, currentAccount) || [];
@@ -4400,8 +4427,7 @@
           } else {
             showToast('ડિલીટ ક્ષતિ: ' + msg, 'error');
           }
-        })
-        .deleteEntryByRow(schoolCode, currentAccount, rowIndex, verifiedEmail, adminPin);
+        });
       }
     }
 
@@ -4516,7 +4542,10 @@
         }
 
         if (refreshBtn) refreshBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> બને છે...';
-        google.script.run.withSuccessHandler(function(res) {
+        (isDemoMode && typeof demoStateStore !== 'undefined' && demoStateStore && typeof handleDemoBackendCall === 'function'
+          ? handleDemoBackendCall('createNewAccount', [schoolCode, newName, verifiedEmail, adminPin])
+          : FirebaseBackend.createNewAccount(schoolCode, newName, verifiedEmail, adminPin))
+          .then(function(res) {
           if (refreshBtn) refreshBtn.innerHTML = '<i class="fa-solid fa-arrows-rotate"></i> રિફ્રેશ';
           if (res && res.success) {
             accountList = res.accountList || accountList; currentAccount = res.accountName;
@@ -4526,11 +4555,12 @@
             showToast('ખાતું ઉમેરવામાં ક્ષતિ: ' + (res.message || 'અજ્ઞાત ક્ષતિ'), 'error');
             sel.value = currentAccount;
           }
-        }).withFailureHandler(function(err) {
+        })
+          .catch(function(err) {
           if (refreshBtn) refreshBtn.innerHTML = '<i class="fa-solid fa-arrows-rotate"></i> રિફ્રેશ';
           showToast('સર્વર ક્ષતિ: ' + err.message, 'error');
           sel.value = currentAccount;
-        }).createNewAccount(schoolCode, newName, verifiedEmail, adminPin);
+        });
         return;
       }
 
@@ -4538,16 +4568,20 @@
       if (refreshBtn) refreshBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> લોડ થાય છે...';
 
       attachRealtimeFirebaseListener(schoolCode, currentAccount);
-      google.script.run.withSuccessHandler(function(entries) {
+      (isDemoMode && typeof demoStateStore !== 'undefined' && demoStateStore && typeof handleDemoBackendCall === 'function'
+        ? handleDemoBackendCall('getSheetEntries', [schoolCode, currentAccount])
+        : FirebaseBackend.getSheetEntries(schoolCode, currentAccount))
+        .then(function(entries) {
         allEntries = entries || []; 
         pushEntriesToFirebase(schoolCode, currentAccount, allEntries);
         populateGrantDropdown(); initFYSelector(); renderAll(); autoVoucherNo();
         if (refreshBtn) refreshBtn.innerHTML = '<i class="fa-solid fa-arrows-rotate"></i> રિફ્રેશ';
         showToast('ખાતું બદલાઈ ગયું: ' + currentAccount, 'info');
-      }).withFailureHandler(function(err) {
+      })
+        .catch(function(err) {
         if (refreshBtn) refreshBtn.innerHTML = '<i class="fa-solid fa-arrows-rotate"></i> રિફ્રેશ';
         showToast('લોડ કરવામાં ક્ષતિ: ' + err.message, 'error');
-      }).getSheetEntries(schoolCode, currentAccount);
+      });
     }
 
     function refreshActiveAccount(isSilent) {
@@ -4564,8 +4598,10 @@
 
       var btnSafetyTimer = setTimeout(resetBtnText, 10000);
 
-      google.script.run
-        .withSuccessHandler(function(data) {
+      (isDemoMode && typeof demoStateStore !== 'undefined' && demoStateStore && typeof handleDemoBackendCall === 'function'
+        ? handleDemoBackendCall('getAppAccountsAndData', [schoolCode, currentAccount, isAdmin])
+        : FirebaseBackend.getAppAccountsAndData(schoolCode, currentAccount, isAdmin))
+        .then(function(data) {
           clearTimeout(btnSafetyTimer);
           if (data && data.accountList) {
             accountList = data.accountList;
@@ -4595,12 +4631,11 @@
             showToast('ડેટા સફળતાપૂર્વક અપડેટ થયો', 'success');
           }
         })
-        .withFailureHandler(function(err) {
+        .catch(function(err) {
           clearTimeout(btnSafetyTimer);
           resetBtnText();
           showToast('રિફ્રેશ ક્ષતિ: ' + err.message, 'error');
-        })
-        .getAppAccountsAndData(schoolCode, currentAccount, isAdmin);
+        });
     }
 
     function normalizeEntryDates(e) {
@@ -7050,17 +7085,21 @@
             return;
           }
 
-          google.script.run.withSuccessHandler(function(res) {
+          (isDemoMode && typeof demoStateStore !== 'undefined' && demoStateStore && typeof handleDemoBackendCall === 'function'
+            ? handleDemoBackendCall('bulkAddEntries', [schoolCode, currentAccount, parsedRows, verifiedEmail, adminPin])
+            : FirebaseBackend.bulkAddEntries(schoolCode, currentAccount, parsedRows, verifiedEmail, adminPin))
+            .then(function(res) {
             btn.innerHTML = origHtml; btn.disabled = false;
             if (res && res.success) {
               allEntries = res.entries || [];
               populateGrantDropdown(); initFYSelector(); renderAll(); autoVoucherNo();
               showToast(res.count + ' એન્ટ્રીઓ સફળતાપૂર્વક અપલોડ થઈ ગઈ!', 'success');
             }
-          }).withFailureHandler(function(err) {
+          })
+            .catch(function(err) {
             btn.innerHTML = origHtml; btn.disabled = false;
             showToast('ક્ષતિ: ' + err.message, 'error');
-          }).bulkAddEntries(schoolCode, currentAccount, parsedRows, verifiedEmail, adminPin);
+          });
         } catch (err) {
           btn.innerHTML = origHtml; btn.disabled = false;
           showToast('ફાઇલ વાંચવામાં ભૂલ: ' + err.message, 'error');
