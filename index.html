@@ -47,7 +47,7 @@
         display_override: ["standalone", "minimal-ui"],
         background_color: "#0b4f4a",
         theme_color: "#0f766e",
-        orientation: "portrait",
+        orientation: "any",
         icons: [
           { src: png192, sizes: "192x192", type: "image/png", purpose: "any" },
           { src: png512, sizes: "512x512", type: "image/png", purpose: "any" }
@@ -435,8 +435,10 @@
       body.printing-vouchers .voucher-a4-page:last-child { page-break-after: auto !important; }
       body.printing-vouchers .voucher-slot { height: 84mm !important; min-height: 84mm !important; max-height: 84mm !important; flex: 0 0 84mm !important; }
 
-      .is-landscape-page { page: pageLandscape !important; break-after: page !important; page-break-after: always !important; }
-      .is-portrait-page { page: pagePortrait !important; break-after: page !important; page-break-after: always !important; }
+      .is-landscape-page { page: pageLandscape !important; break-before: page !important; page-break-before: always !important; break-after: page !important; page-break-after: always !important; width: 100% !important; display: block !important; }
+      .is-portrait-page { page: pagePortrait !important; break-before: page !important; page-break-before: always !important; break-after: page !important; page-break-after: always !important; width: 100% !important; display: block !important; }
+      #audit-dossier-container > :first-child { break-before: auto !important; page-break-before: auto !important; }
+      #audit-dossier-container > :last-child { break-after: auto !important; page-break-after: auto !important; }
     }
   </style>
 
@@ -6304,7 +6306,7 @@
 
       var styleTag = document.getElementById('dynamic-print-page-style');
       if (styleTag) {
-        styleTag.innerHTML = '@page pageLandscape { size: A4 landscape; margin: 5mm 6mm; } @page pagePortrait { size: A4 portrait; margin: 5mm 6mm; } @page { size: A4 portrait; margin: 5mm 6mm; }';
+        styleTag.innerHTML = '@page { size: A4; margin: 5mm 6mm; } @page pageLandscape { size: A4 landscape; margin: 5mm 6mm; } @page pagePortrait { size: A4 portrait; margin: 5mm 6mm; }';
       }
       document.body.classList.add('printing-dossier');
       window.onafterprint = function() { document.body.classList.remove('printing-dossier'); };
