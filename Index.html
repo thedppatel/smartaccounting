@@ -1241,6 +1241,9 @@
               </div>
             </div>
 
+            <button type="button" onclick="openSnaSparshModal()" class="btn-act" style="background:#0f766e; font-size:13.5px;" title="પસંદ કરેલી ખર્ચ એન્ટ્રી પરથી SNA SPARSH લેટર બનાવો">
+              <i class="fa-solid fa-file-lines"></i> <span>SNA SPARSH લેટર</span> <span class="sna-selected-count num">(0)</span>
+            </button>
             <div style="display:flex; align-items:center; gap:8px; background:linear-gradient(135deg, #eef2ff 0%, #f5f3ff 100%); color:#3730a3; padding:7px 14px; border-radius:12px; border:1px solid #c7d2fe; font-size:13px; font-weight:700;">
               <i class="fa-solid fa-wallet" style="color:#4f46e5;"></i>
               <span>ચાલુ ખાતું:</span>
@@ -1397,11 +1400,11 @@
             </h3>
             
             <div class="no-print" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <button type="button" onclick="openSnaSparshModal()" class="btn-act" style="background:#0f766e; font-size:13.5px;" title="પસંદ કરેલી ખર્ચ એન્ટ્રી પરથી SNA SPARSHના 60% / 40% ફોરવર્ડિંગ અને સારાંશ લેટર બનાવો">
+                <i class="fa-solid fa-file-lines"></i> <span>SNA SPARSH લેટર</span> <span class="sna-selected-count num">(0)</span>
+              </button>
               <button type="button" onclick="printCurrentReport()" class="btn-act btn-print" title="એન્ટ્રી શીટ પ્રિન્ટ / PDF પ્રિવ્યૂ જુઓ">
                 <i class="fa-solid fa-print"></i> <span>પ્રિન્ટ / PDF</span>
-              </button>
-              <button type="button" onclick="openSnaSparshModal()" class="btn-act" style="background:#0f766e;" title="પસંદ કરેલી ખર્ચ એન્ટ્રી પરથી SNA SPARSHના 60% / 40% ફોરવર્ડિંગ અને સારાંશ લેટર બનાવો">
-                <i class="fa-solid fa-file-lines"></i> <span>SNA SPARSH લેટર</span> <span id="sna-selected-count" class="num">(0)</span>
               </button>
               <button type="button" onclick="generateAuditDossier()" class="btn-act btn-audit" title="સંપૂર્ણ ઓડિટ બુકલેટ તૈયાર કરો">
                 <i class="fa-solid fa-book-bookmark"></i> <span>ઓડિટ બુકલેટ</span>
@@ -1430,20 +1433,20 @@
                   </th>
                 </tr>
                 <tr>
+                  <th class="text-center no-print nowrap" style="width:62px; background:#ccfbf1;" title="SNA SPARSH લેટર માટે ખર્ચ એન્ટ્રી પસંદ કરો">SNA પસંદ<br><input type="checkbox" id="sna-master-chk" onchange="toggleSnaSelectAllVisible(this.checked)" title="દેખાતી બધી ખર્ચ એન્ટ્રી પસંદ કરો" style="transform:scale(1.25); accent-color:#0f766e; cursor:pointer;"></th>
                   <th class="text-center num nowrap" style="width:35px;">નં.</th>
-                  <th class="text-center sortable nowrap" onclick="sortTable('tbl-entry', 1)" style="width:85px;">તારીખ ⬍</th>
-                  <th class="sortable" onclick="sortTable('tbl-entry', 2)" style="min-width:120px;">ગ્રાન્ટનો પ્રકાર ⬍</th>
+                  <th class="text-center sortable nowrap" onclick="sortTable('tbl-entry', 2)" style="width:85px;">તારીખ ⬍</th>
+                  <th class="sortable" onclick="sortTable('tbl-entry', 3)" style="min-width:120px;">ગ્રાન્ટનો પ્રકાર ⬍</th>
                   <th class="text-center nowrap" style="width:70px;">ટાઈપ</th>
-                  <th class="text-center num sortable nowrap" onclick="sortTable('tbl-entry', 4)" style="width:60px;">વાઉચર ⬍</th>
+                  <th class="text-center num sortable nowrap" onclick="sortTable('tbl-entry', 5)" style="width:60px;">વાઉચર ⬍</th>
                   <th class="text-center nowrap" style="width:60px;">મોડ</th>
-                  <th class="text-right sortable nowrap" onclick="sortTable('tbl-entry', 6, true)" style="width:95px;">રકમ (₹) ⬍</th>
+                  <th class="text-right sortable nowrap" onclick="sortTable('tbl-entry', 7, true)" style="width:95px;">રકમ (₹) ⬍</th>
                   <th class="col-wide-purpose">નાણા લેનાર / આપનારનું નામ</th>
                   <th class="col-wide-remarks">ખર્ચ વિગત</th>
                   <th class="text-right nowrap" style="width:95px;">સિલક (₹)</th>
                   <th class="text-center no-print nowrap" style="width:50px;">સુધારો</th>
                   <th class="text-center no-print nowrap" style="width:55px;">ઠરાવ</th>
                   <th class="text-center no-print nowrap" style="width:50px;">કાઢી નાખો</th>
-                  <th class="text-center no-print nowrap" style="width:62px;" title="SNA SPARSH લેટર માટે ખર્ચ એન્ટ્રી પસંદ કરો">SNA પસંદ<br><input type="checkbox" id="sna-master-chk" onchange="toggleSnaSelectAllVisible(this.checked)" title="દેખાતી બધી ખર્ચ એન્ટ્રી પસંદ કરો" style="transform:scale(1.2); accent-color:#0f766e; cursor:pointer;"></th>
                 </tr>
               </thead>
               <tbody id="tbody-entry"></tbody>
@@ -5588,6 +5591,11 @@
 
         var tr = document.createElement('tr');
         tr.innerHTML = 
+          '<td class="text-center no-print nowrap" style="background:#f0fdfa;">' +
+            (String(e.vtype || '').trim().toLowerCase() === 'payment'
+              ? '<input type="checkbox" class="sna-entry-chk" data-row-index="' + e.rowIndex + '" onchange="handleSnaEntryCheckboxChange(this)"' + ((window.snaIsEntrySelected && window.snaIsEntrySelected(e.rowIndex)) ? ' checked' : '') + ' title="SNA SPARSH લેટર માટે પસંદ કરો" style="transform:scale(1.35); accent-color:#0f766e; cursor:pointer;">'
+              : '<span style="color:#cbd5e1;">—</span>') +
+          '</td>' +
           '<td class="text-center num nowrap">' + (idx++) + '</td>' +
           '<td class="text-center num font-bold nowrap">' + (e.displayDate || e.date) + '</td>' +
           '<td><strong>' + e.grant + '</strong></td>' +
@@ -5612,11 +5620,6 @@
             '<button type="button" onclick="deleteEntry(' + e.rowIndex + ')" class="btn-tbl-action btn-tbl-del" title="એન્ટ્રી કાઢી નાખો">' +
               '<i class="fa-solid fa-trash-can"></i>' +
             '</button>' +
-          '</td>' +
-          '<td class="text-center no-print nowrap">' +
-            (String(e.vtype || '').trim().toLowerCase() === 'payment'
-              ? '<input type="checkbox" class="sna-entry-chk" data-row-index="' + e.rowIndex + '" onchange="handleSnaEntryCheckboxChange(this)"' + ((window.snaIsEntrySelected && window.snaIsEntrySelected(e.rowIndex)) ? ' checked' : '') + ' title="SNA SPARSH લેટર માટે પસંદ કરો" style="transform:scale(1.3); accent-color:#0f766e; cursor:pointer;">'
-              : '<span style="color:#cbd5e1;">—</span>') +
           '</td>';
         tbody.appendChild(tr);
       });
@@ -10343,8 +10346,7 @@
     window.updateSnaSelectionUI = function() {
       var prefix = String(schoolCode) + '|' + String(currentAccount) + '|';
       var count = Object.keys(snaSelected).filter(function(k) { return k.indexOf(prefix) === 0; }).length;
-      var el = document.getElementById('sna-selected-count');
-      if (el) el.innerText = '(' + count + ')';
+      document.querySelectorAll('.sna-selected-count').forEach(function(el) { el.innerText = '(' + count + ')'; });
       var master = document.getElementById('sna-master-chk');
       if (master) {
         var boxes = document.querySelectorAll('.sna-entry-chk');
